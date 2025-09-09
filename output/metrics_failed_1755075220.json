@@ -1,0 +1,36 @@
+{
+  "metrics": {
+    "w": 1.5,
+    "kernel": "disk",
+    "astar": {
+      "nodes_expanded": 50000,
+      "collision_checks": 452660,
+      "heuristic_calls": 71353,
+      "shots": 166,
+      "shot_hits": 0
+    },
+    "sipp": {
+      "nodes_expanded": 147,
+      "gap_queries": 147,
+      "wait_events": 0
+    },
+    "ecbs": {
+      "nodes_expanded": 0,
+      "conflicts": 0
+    }
+  },
+  "run_parameters": {
+    "map": "G:\\lifelong_ecbs\\SIPP\\aCrossroad_map.json",
+    "prior_mode": "gnn",
+    "dx": 0.5,
+    "dt": 0.25,
+    "dt_sync": 0.1,
+    "w": 1.5,
+    "kernel": "disk",
+    "radius": 1.3,
+    "safety": 0.05,
+    "seed": 42
+  },
+  "timestamp": 1755075220,
+  "system": "R2_core"
+}

@@ -1,0 +1,164 @@
+% !TEX program = xelatex
+\documentclass[12pt]{ctexart}
+
+% ---------- Packages ----------
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{enumitem}
+\setlist{nosep}
+
+% ---------- Theorem Styles ----------
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{corollary}[theorem]{推论}
+
+% ---------- Macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\DeclareMathOperator{\dist}{dist}
+\newcommand{\OPT}{\mathrm{OPT}}
+
+\title{非结构化路口多车轨迹规划：题目 2–4 证明}
+\author{（内部草案）}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{背景与约定（承接题目 0–1）}
+默认采用题目 0 中的记号：分辨率 $r>0$、世界到网格映射 $\phi_r$、单车状态 $s=(x,y,\theta,v,t)$、时间步长 $\Delta t>0$ 单调推进；速度上界 $v_{\max}>0$，角速度上界 $\omega_{\max}>0$（如需要）。安全时间区间 $\mathcal{S}(\rho)$ 对应任一资源 $\rho$（顶点或有向边）。单车代价取\emph{到达时间}（\emph{行驶时间}等价），即从当前时刻 $t$ 到到达终点的最小所需时间。低层搜索使用 SIPP 图；若使用 Weighted A*，低层通胀因子记作 $\varepsilon_{\mathrm{LL}}\ge 1$。
+
+\bigskip
+\section*{题目 2（下界可采纳性）}
+\textbf{命题（SIPP/运动学一致的可采纳下界）.}
+令 $p=(x,y)$ 为当前位置，$p_g=(x_g,y_g)$ 为目标位置，定义
+\[
+h_{\text{Euc}}(p)\;=\;\frac{\|p-p_g\|_2}{v_{\max}}.
+\]
+在以\emph{到达时间}为代价的低层规划中，$h_{\text{Euc}}$ 是\emph{可采纳}下界；进一步，若考虑朝向与角速率上界 $\omega_{\max}$，定义
+\[
+\Delta\theta(p)\;=\;\min_{k\in\mathbb{Z}}\,\big|\theta-\mathrm{atan2}(y_g-y,x_g-x)+2k\pi\big|,\qquad 
+h_{\theta}\;=\;\frac{\Delta\theta(p)}{\omega_{\max}},
+\]
+且在\emph{转向与平移可并行}的模型下，取
+\[
+\boxed{\ h(p)\;=\;\max\{\,h_{\text{Euc}}(p),\ h_{\theta}\,\}\ }
+\]
+同样为可采纳下界；在\emph{不可并行}（需先/后转向）的模型下，取 $h_{\text{sum}}=h_{\text{Euc}}+h_{\theta}$ 亦为可采纳下界。将 SIPP 等待视作额外非负时间，保持可采纳性。
+
+\begin{proof}
+对任意可行连续轨迹 $\gamma:[t_0,t_f]\to\R^2$，速度约束给出
+$\|\dot\gamma(\tau)\|\le v_{\max}$，积分得 $\|\gamma(t_f)-\gamma(t_0)\|_2\le \int_{t_0}^{t_f}v_{\max}\,d\tau=v_{\max}(t_f-t_0)$，故 $t_f-t_0\ge \frac{\|p-p_g\|_2}{v_{\max}}=h_{\text{Euc}}$。角速率上界同理给出完成朝向变化至少需时 $h_\theta$。若两类动作可并行，则总时间 $\ge \max\{h_{\text{Euc}},h_\theta\}$；若不可并行，则 $\ge h_{\text{Euc}}+h_\theta$。SIPP 的等待仅\emph{增加}所需时间，忽略等待不会高估代价，故保持可采纳性。
+\end{proof}
+
+\begin{remark}[可合成的多源下界]
+任何一组下界 $h_1,h_2,\dots$ 只要各自可采纳，则 $h=\max_i h_i$ 亦可采纳；例如可将\emph{栅格最短步长}/$v_{\max}$、\emph{Dubins 曲率半径}下界、\emph{最小制动—再加速}时间下界等做上界保持的点态并合。
+\end{remark}
+
+\begin{corollary}[对约束/禁行窗的鲁棒性]
+若引入来自高层约束的禁行时间窗（在 SIPP 中体现为 $\mathcal{S}(\rho)$ 的削减），则上述 $h$ 仍可采纳：因为这些约束\emph{仅可能}增加必要等待或绕行，从而\emph{不会}使真实最短时间小于忽略等待/绕行得到的 $h$。
+\end{corollary}
+
+\bigskip
+\section*{题目 3（低层 A* 一致性）}
+\textbf{定义（一致性/单调性）.}
+启发式 $h$ 在以\emph{时间}为边权的 SIPP 图 $G=(\mathcal{V},\mathcal{E})$ 上称为\emph{一致}，若对任意边 $n\to n'$（对应某个资源过渡与合法进入时刻）满足
+\[
+h(n)\ \le\ c(n,n')\ +\ h(n'),
+\]
+其中 $c(n,n')$ 为从 $n$ 到 $n'$ 的\emph{最小}可行时间（包含必要等待）。
+
+\begin{theorem}[欧氏/角度下界的\emph{一致性}]
+题目 2 中的 $h_{\text{Euc}}$、$h_{\theta}$ 与 $h=\max\{h_{\text{Euc}},h_\theta\}$ 在 SIPP 图上是一致的；进而，$h_{\text{sum}}$ 在不可并行模型下亦一致。
+\end{theorem}
+
+\begin{proof}
+记 $p(n)$ 为结点 $n$ 的几何位置（或资源代表点），$p(n')$ 类似。欧氏距离满足三角不等式
+$\|p(n)-p_g\|_2 \le \|p(n)-p(n')\|_2 + \|p(n')-p_g\|_2$，两边同除 $v_{\max}$ 得
+\[
+h_{\text{Euc}}(n)\ \le\ \frac{\|p(n)-p(n')\|_2}{v_{\max}} + h_{\text{Euc}}(n').
+\]
+而 $c(n,n')\ge \frac{\|p(n)-p(n')\|_2}{v_{\max}}$（等待只会增大 $c$），故
+$h_{\text{Euc}}(n)\le c(n,n')+h_{\text{Euc}}(n')$。
+
+角度项用圆角距离的三角不等式：设目标视线角 $\psi(\cdot)=\mathrm{atan2}(y_g-y,x_g-x)$，则
+$\Delta\theta(n)\le \Delta\theta(n\to n') + \Delta\theta(n')$，
+并除以 $\omega_{\max}$ 得
+$h_\theta(n)\le \frac{\Delta\theta(n\to n')}{\omega_{\max}}+h_\theta(n')$。
+转向在该过渡的最小耗时不小于 $\frac{\Delta\theta(n\to n')}{\omega_{\max}}$，故
+$h_\theta(n)\le c(n,n')+h_\theta(n')$。
+
+对 $h=\max\{h_{\text{Euc}},h_\theta\}$，由
+$\max\{a_1,a_2\}\le \max\{b_1,b_2\}\le b_1+b_2$ 与上两式逐项成立，得
+\[
+h(n)\ =\ \max\{h_{\text{Euc}}(n),h_\theta(n)\}
+\ \le\ c(n,n')+ \max\{h_{\text{Euc}}(n'),h_\theta(n')\}
+\ =\ c(n,n')+h(n').
+\]
+不可并行情形，$h_{\text{sum}}=h_{\text{Euc}}+h_\theta$ 由两条不等式直接相加成立。
+\end{proof}
+
+\begin{corollary}[A*/Weighted A* 的性质]
+若 $\varepsilon_{\mathrm{LL}}=1$，A* 用一致 $h$ 则\emph{无需重开}结点且返回低层最优解。
+若采用 Weighted A*（即以 $f(n)=g(n)+\varepsilon_{\mathrm{LL}}\,h(n)$ 选择结点），则返回的低层解代价至多为 $\varepsilon_{\mathrm{LL}}$ 倍最优。该结论在 SIPP 图上成立，因为等待代价非负且边权满足三角不等式。
+\end{corollary}
+
+\begin{remark}[实现提示]
+一致性在代码层面意味着：SIPP 结点使用\emph{进入安全区间的最早可行时刻}作为 $g$ 值，边权为“最小转运时间 $+$ 必要等待”；$h$ 只从几何与控制上界导出，与动态占用无关，从而天然满足一致性与可采纳性。
+\end{remark}
+
+\bigskip
+\section*{题目 4（CBS 可满足性分裂）}
+\textbf{命题（可满足性分裂/Optimality-Preserving Split）.}
+设在当前 CBS 结点的联合路径集中，首次出现的冲突为
+\[
+\mathsf{conf}(i,j,\rho,[\tau_1,\tau_2]) ,
+\]
+表示车辆 $i$ 与 $j$ 在资源 $\rho$ 上于时间窗 $[\tau_1,\tau_2]$ 发生顶点/边（交换）冲突。
+令两个子结点的附加约束分别为
+\[
+\begin{cases}
+\mathcal{C}_L:\ \text{禁止 }i\text{ 在 } \rho \text{ 的 }[\tau_1,\tau_2]\text{ 占用},\\
+\mathcal{C}_R:\ \text{禁止 }j\text{ 在 } \rho \text{ 的 }[\tau_1,\tau_2]\text{ 占用}.
+\end{cases}
+\]
+则存在某个\emph{全局最优}（或在 ECBS 中，$w$-次优）无冲突解 $\Pi^\star$ 属于两子结点之一的可行域（即满足 $\mathcal{C}_L$ 或满足 $\mathcal{C}_R$）。
+
+\begin{proof}
+取代价最小的无冲突联合解 $\Pi^\star$（存在性由低层可达性与有限扩展性保证；若考虑 $w$-次优，取满足上界的最佳联合解）。由于 $\Pi^\star$ 无冲突，故在同一资源 $\rho$ 与时间窗 $[\tau_1,\tau_2]$ 上，不可能同时由 $i$ 与 $j$ 占用：
+\[
+\neg\Big(\ i\text{ 占用 }(\rho,[\tau_1,\tau_2])\ \wedge\ j\text{ 占用 }(\rho,[\tau_1,\tau_2])\ \Big).
+\]
+于是二者至少有一方\emph{不}在该窗占用 $\rho$。若 $i$ 不占用，则 $\Pi^\star$ 满足 $\mathcal{C}_L$；若 $j$ 不占用，则 $\Pi^\star$ 满足 $\mathcal{C}_R$。因此 $\Pi^\star$ 至少属于一个子结点的可行域。
+
+注意这里关键在于我们对首次冲突进行分裂：首次冲突之前两车均一致，$\Pi^\star$ 在此前段与当前联合解保持相容；而在 $[\tau_1,\tau_2]$ 的资源占用选择上，$\Pi^\star$ 必定选择“只让一方”占用（或二者均不占，此时同时满足两约束）。由此保证至少一个子分支保留 $\Pi^\star$ 的可行性与（次）优性。
+\end{proof}
+
+\begin{remark}[三类冲突的具体化]
+\begin{itemize}
+  \item \emph{顶点冲突}：$\rho$ 取网格顶点 $c$，时间窗可细化为两轨迹重叠的交集 $[\tau_1,\tau_2]$（半开处理端点，见题目 1 备注），两子约束分别禁止 $i$ 或 $j$ 在该窗进入 $c$；
+  \item \emph{边交换冲突}：$\rho$ 可取有向边 $(u\!\to\!v)$（或成对约束 $(u\!\to\!v)$ 与 $(v\!\to\!u)$ 的重叠窗），两子约束禁止对应车辆在该窗穿越该有向边；
+  \item \emph{复合资源冲突}：若碰撞核为圆盘/胶囊，可将“资源”定义为\emph{几何占用元}（如离散化的占用栅元或边元），分裂仍然按“禁止某车在该窗占用该元”表述，结论不变。
+\end{itemize}
+\end{remark}
+
+\begin{corollary}[CBS 完备性与 ECBS 有界次优的一步]
+若每次分裂均遵循上述可满足性分裂，并令低层在附加约束下返回\emph{可行}单车路径（或报告不可达），则 CBS 的高层搜索是完备的；若采用 ECBS(w) 且低层为 Weighted A*（通胀 $\varepsilon_{\mathrm{LL}}$），则当遇到无冲突结点且满足
+$\mathrm{UB}\le w\,\varepsilon_{\mathrm{LL}}\,\mathrm{LB}_{\min}$ 时返回，其联合解代价有界于 $w\,\varepsilon_{\mathrm{LL}}$ 倍全局最优。
+\end{corollary}
+
+\begin{remark}[实现上的细节健壮化]
+实际实现里，$[\tau_1,\tau_2]$ 常取为两车在 $\rho$ 上的\emph{重叠安全窗交集}；若端点相等，采用半开（如 $(\tau_1,\tau_2]$）或端点 $\pm\varepsilon$ 约束可消除零测度冲突。分裂生成的局部禁行窗由低层 SIPP 直接体现在 $\mathcal{S}(\rho)$ 的剪裁上，保证高低层一致。
+\end{remark}
+
+\bigskip
+\section*{小结}
+题目 2 证明了几何/朝向驱动的时间下界在 SIPP 框架下的可采纳性；题目 3 证明了这些下界的一致性，从而保证低层 A*（或 Weighted A*）的最优/次优性质；题目 4 给出 CBS 的可满足性分裂，确保在每次分裂后至少有一个子分支保留（次）优无冲突解。这三者共同构成 ECBS(w)@SIPP 的数学骨架：\emph{正确的可行性、可信的下界与一致启发式、以及完备的高层分裂策略}。
+
+\end{document}

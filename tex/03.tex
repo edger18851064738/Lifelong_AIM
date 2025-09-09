@@ -1,0 +1,170 @@
+% !TEX program = xelatex
+\documentclass[12pt]{ctexart}
+
+% ---------- Packages ----------
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{enumitem}
+\setlist{nosep}
+
+% ---------- Theorem Styles ----------
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{corollary}[theorem]{推论}
+
+% ---------- Macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\LB}{\mathrm{LB}}
+\newcommand{\UB}{\mathrm{UB}}
+\newcommand{\LBmin}{\mathrm{LB}_{\min}}
+\DeclareMathOperator{\argmin}{arg\,min}
+
+\title{非结构化路口多车轨迹规划：题目 5–7 证明}
+\author{（内部草案）}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{背景与约定（承接题目 0–4）}
+默认沿用题目 0–4 的记号与假设：低层为基于 SIPP 的（加权）A*，代价为\emph{到达时间}；对每一资源 $\rho$，$[0,T]$ 内仅有有限个占用闭区间并 $\mathcal{O}(\rho)$，其安全时间区间族 $\mathcal{S}(\rho)$ 良定义且在 $[0,T]$ 内为有限并。低层通胀因子记作 $\varepsilon_{\mathrm{LL}}\ge 1$（若为精确 A* 则 $\varepsilon_{\mathrm{LL}}=1$）。高层使用 ECBS 的 OPEN/FOCAL 机制：令
+\[
+\LB(n)=\sum_i \LB_i(n),\qquad \UB(n)=\sum_i \UB_i(n),
+\]
+其中 $\LB_i(n)$ 是在结点 $n$ 的约束下车辆 $i$ 自起点到终点的可采纳下界（题目 2），$\UB_i(n)$ 是低层（加权）A* 返回的可行路径代价（存在则 $\UB_i(n)\le \varepsilon_{\mathrm{LL}}\cdot \OPT_i(n)$）。
+
+FOCAL 集定义为 $\{\,n\in\mathrm{OPEN}:\ \LB(n)\le w\cdot \LBmin\,\}$，其中 $\LBmin=\min\{\LB(m):m\in\mathrm{OPEN}\}$，$w\ge 1$。我们采用（与题目 0 一致的）\emph{显式接受准则}
+\[
+\boxed{\ \text{若 $n$ 无冲突且 }\UB(n)\ \le\ w\,\varepsilon_{\mathrm{LL}}\,\LBmin\ \text{则返回}\ } \tag{$\star$}
+\]
+并允许在 FOCAL 内按次序（如最小 $\UB$）选点展开。
+
+\bigskip
+\section*{题目 5（ECBS 的有界次优性全证明）}
+\begin{theorem}[ECBS$(w)$+$\varepsilon_{\mathrm{LL}}$ 之 $w\varepsilon_{\mathrm{LL}}$-近似]
+在上述假设下，若算法依据准则 $(\star)$ 返回某无冲突结点 $n^\ast$ 的联合解，则
+\[
+\UB(n^\ast)\ \le\ w\,\varepsilon_{\mathrm{LL}}\cdot \OPT,
+\]
+其中 $\OPT$ 为\emph{全局最优}（不加权、无通胀）联合解的代价。
+\end{theorem}
+
+\begin{proof}
+分三步：
+
+\emph{(i) $\LBmin$ 是全局最优解的下界。}
+考虑一条全局最优无冲突联合解 $\Pi^\star$ 及其在 CBS 树上的\emph{一致分支}：在首次冲突处，必存在含 $\Pi^\star$ 的那个子分支（题目 4 的可满足性分裂）。因此，CBS 树上始终存在某结点 $n$，其约束与 $\Pi^\star$ 相容。对该 $n$，按定义
+\[
+\LB(n)\ =\ \sum_i \LB_i(n)\ \le\ \sum_i \OPT_i(n)\ =\ \OPT(n)\ \le\ \OPT,
+\]
+其中第一不等式由 $\LB_i$ 的可采纳性（题目 2），等号处是因为在\emph{固定约束}下各车代价相加即得联合最优（约束已将互扰成对消解），最后不等式因额外约束只能使联合最优不低。故对任意时刻都有 $\LBmin\le \OPT$。
+
+\emph{(ii) 冲突自由结点的 $\UB$ 至多为 $\varepsilon_{\mathrm{LL}}$ 倍对应联合最优。}
+若 $n$ 无冲突，则其联合可行解为各车在 $n$ 的约束下的低层解之和，且每一项满足
+$\UB_i(n)\le \varepsilon_{\mathrm{LL}}\cdot \OPT_i(n)$（加权 A* 的标准性质）。于是
+\[
+\UB(n)\ =\ \sum_i \UB_i(n)\ \le\ \varepsilon_{\mathrm{LL}}\sum_i \OPT_i(n)\ =\ \varepsilon_{\mathrm{LL}}\cdot \OPT(n).
+\]
+
+\emph{(iii) 接受准则推出 $w\varepsilon_{\mathrm{LL}}$-近似。}
+对被接受的 $n^\ast$，由 $(\star)$ 与 (i) 得
+\[
+\UB(n^\ast)\ \le\ w\,\varepsilon_{\mathrm{LL}}\,\LBmin\ \le\ w\,\varepsilon_{\mathrm{LL}}\cdot \OPT.
+\]
+证毕。
+\end{proof}
+
+\begin{remark}[与经典 ECBS 的等价视角]
+经典 ECBS 以 $\LB$ 排序 OPEN、以 $w$-FOCAL 选结点，并在遇到\emph{第一个}无冲突结点时返回。若在 FOCAL 内按最小 $\UB$ 选点，则该“第一个无冲突结点”必满足 $\UB\le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$，与 $(\star)$ 等价。我们的表述将“\emph{何时返回}”写成可判定的不等式，便于实现与理论对齐。
+\end{remark}
+
+\begin{corollary}[最优性与次优性的统一]
+当 $w=1$ 且 $\varepsilon_{\mathrm{LL}}=1$ 时，算法返回\emph{全局最优}。当 $w>1$ 或 $\varepsilon_{\mathrm{LL}}>1$ 时，代价至多膨胀 $w\,\varepsilon_{\mathrm{LL}}$ 倍。
+\end{corollary}
+
+\bigskip
+\section*{题目 6（联合上下界的单调性、收敛与停止准则）}
+\begin{lemma}[单调性不变式]
+在整个高层搜索过程中，
+\[
+\LBmin\ \text{非减},\qquad \UB^\dagger\ \text{（当前最好已知联合可行解）非增。}
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{$\LBmin$ 非减：}每次从 OPEN 弹出最小 $\LB$ 的结点 $n$，其子结点只会附加约束，从而每车 $\LB_i$（在题目 2 的可采纳下界构造中）不减，故 $\LB(\text{child})\ge \LB(n)$。因此新一轮 OPEN 的最小 $\LB$ 不小于原值。
+
+\emph{$\UB^\dagger$ 非增：}当发现新的无冲突结点 $m$ 时，若其 $\UB(m) < \UB^\dagger$ 则更新；否则保持不变，故非增。
+\end{proof}
+
+\begin{proposition}[停止准则的等价刻画]
+以下三个条件等价，且任一成立即可以停止：
+\begin{enumerate}[label=(\alph*)]
+\item 存在无冲突结点 $n$ 使 $\UB(n)\le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$（准则 $(\star)$）；
+\item $\UB^\dagger \le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$（用当前最优可行解直接比较全局 $\LBmin$）；
+\item OPEN 中所有结点 $m$ 均满足 $\LB(m) \ge \UB^\dagger/(w\,\varepsilon_{\mathrm{LL}})$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a)$\Rightarrow$(b) 显然：取 $\UB^\dagger\le \UB(n)$。
+(b)$\Rightarrow$(c)：若存在 $m$ 使 $\LB(m)<\UB^\dagger/(w\varepsilon_{\mathrm{LL}})$，则 $\LBmin\le \LB(m)<\UB^\dagger/(w\varepsilon_{\mathrm{LL}})$，与 (b) 矛盾。
+(c)$\Rightarrow$(a)：若 (a) 不成立，则 OPEN 内所有无冲突结点 $n$ 都有 $\UB(n) > w\varepsilon_{\mathrm{LL}}\LBmin$，特别地也 $> w\varepsilon_{\mathrm{LL}}\cdot\LB(m)$ 对任意 $m$。对 $\UB^\dagger=\min\{\UB(n):n\text{ 无冲突}\}$，得 $\UB^\dagger> w\varepsilon_{\mathrm{LL}}\cdot\LB(m)$ 对任意 $m$，即 $\LB(m)<\UB^\dagger/(w\varepsilon_{\mathrm{LL}})$，与 (c) 矛盾。
+\end{proof}
+
+\begin{corollary}[任意时（anytime）收敛图景]
+随着搜索推进，由引理单调性知 $\LBmin$ 持续上升、$\UB^\dagger$ 持续下降；两者一旦满足 $\UB^\dagger \le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$ 即满足定理 5 的近似保证并可停止。继续搜索只可能进一步降低 $\UB^\dagger$。
+\end{corollary}
+
+\begin{remark}[实现提示（不依赖“第一个无冲突结点”）]
+工程上只需维护全局 $\LBmin$ 与当前 $\UB^\dagger$；每弹出/插入结点时更新 $\LBmin$，每发现无冲突解时用其 $\UB$ 改写 $\UB^\dagger$，并实时检测 (b) 条件。该写法比“遇到第一个无冲突结点即停”更稳健，且与理论完全等价。
+\end{remark}
+
+\bigskip
+\section*{题目 7（完备性与终止性：有限地平线下的 CBS@SIPP）}
+为避免连续时间导致的无限分支与等待，我们在实践与理论上采用\emph{有限地平线} $T<\infty$（例如由任务时限或场景时间窗给出），并沿用题目 0 的有限性设定：对任一资源 $\rho$，$[0,T]$ 内仅有有限个占用区间，故 $\mathcal{S}(\rho)\cap[0,T]$ 为有限并。
+
+\begin{definition}[低层图与高层冲突宇宙的有限性]
+\begin{itemize}
+\item 低层 SIPP 图在 $[0,T]$ 内的结点集 $\mathcal{V}_T$ 由“资源 $\rho$ 的某个安全区间条目及其\emph{最早可进入时刻}”所标识；由于每个 $\rho$ 的安全区间条目在 $[0,T]$ 内有限，且\emph{最早可进入时刻}唯一，故 $\lvert\mathcal{V}_T\rvert<\infty$。
+\item 高层冲突宇宙由\emph{潜在冲突元}集合 $\Xi_T$ 组成：它是所有车辆有可能占用的资源—时间窗对 $(\rho, J)$ 的\emph{有限}集合（每个 $J$ 为某两个单车可行路径在 $\rho$ 上的重叠窗的有限组合）。故 $\lvert\Xi_T\rvert<\infty$。
+\end{itemize}
+\end{definition}
+
+\begin{lemma}[分裂深度与分支有界]
+CBS 的每一次分裂都向某个 $(\rho,J)\in\Xi_T$ 施加“禁止单车在 $J$ 内占用 $\rho$”的布尔约束；同一 $(\rho,J)$ 至多对一对冲突车辆施加一次互斥约束，否则为冗余。于是 CBS 树的最大深度不超过 $\lvert\Xi_T\rvert$，分支因子至多为 $2$。
+\end{lemma}
+
+\begin{proof}
+每次分裂消除至少一个具体的潜在冲突元 $(\rho,J)$ 在“当前两车同时占用”的可能性；该元一经被某个子分支排除（对其中一车禁止）即不可能在该子树中再次作为\emph{首次冲突}出现。故深度受 $\Xi_T$ 有界，且每次仅二分。
+\end{proof}
+
+\begin{theorem}[完备性与终止性]
+在有限地平线 $T$、有限安全区间条目、以及低层若存在可行路径则\emph{一定返回}（允许通胀 $\varepsilon_{\mathrm{LL}}\ge1$）的条件下，CBS@SIPP 是\emph{完备}的：若存在联合无冲突解，其搜索必在有限步内发现并返回；若不存在，则 OPEN 终将为空并报告失败。算法总在有限步内终止。
+\end{theorem}
+
+\begin{proof}
+由定义与引理，低层图有限、冲突宇宙有限。高层每次展开要么找到无冲突结点（则根据 $\varepsilon_{\mathrm{LL}}$ 返回一条可行解），要么进行一次二分分裂并严格减少某子树中可作为首次冲突的元的数量。因此不可能无限分裂。另一方面，若存在联合可行解 $\Pi$，则题目 4 已证每次分裂至少有一个子分支保留与 $\Pi$ 相容，从而存在一条有限深的分支达到无冲突结点并被低层解出。若不存在联合可行解，则所有叶子最终均报告不可行，OPEN 为空，算法返回失败。故终止且完备。
+\end{proof}
+
+\begin{remark}[关于“等待”的有限性]
+SIPP 在每个安全区间内采用“\emph{最早可进入时刻}”的规范化，这将连续等待折叠为有限个候选入点；配合有限地平线，低层图自然有限。若需要无界地平线，可在工程上采用\emph{迭代加深的时间地平线} $T= T_0,2T_0,4T_0,\dots$，保持逐轮的完备性。
+\end{remark}
+
+\begin{corollary}[与次优性保证的并存]
+上题说明终止与完备与是否使用加权低层无关；与题目 5 合并可知：当返回时，若接受准则 $(\star)$ 满足，则同时拥有\emph{（次）优性保证}与\emph{完备性}（在 $T$ 内）。
+\end{corollary}
+
+\bigskip
+\section*{小结}
+题目 5 给出 ECBS$(w)$+$\varepsilon_{\mathrm{LL}}$ 的标准 $w\varepsilon_{\mathrm{LL}}$-近似保证，并以可判定的不等式形式重述“何时返回”；题目 6 证明了 $\LBmin$ 与 $\UB^\dagger$ 的单调性，并给出三个互相等价的停止准则，刻画了算法的 anytime 收敛过程；题目 7 在有限地平线下证明了 CBS@SIPP 的完备性与终止性，为工程实现提供清晰的边界条件与扩展到无界时间轴的思路（迭代加深）。
+
+\end{document}

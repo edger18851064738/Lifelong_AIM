@@ -1,0 +1,224 @@
+% !TEX program = xelatex
+\documentclass[12pt]{ctexart}
+
+% ---------- Packages ----------
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{enumitem}
+\setlist{nosep}
+
+% ---------- Theorem Styles ----------
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{corollary}[theorem]{推论}
+
+% ---------- Macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\LB}{\mathrm{LB}}
+\newcommand{\UB}{\mathrm{UB}}
+\newcommand{\LBmin}{\mathrm{LB}_{\min}}
+\DeclareMathOperator{\argmin}{arg\,min}
+\DeclareMathOperator{\conv}{conv}
+
+\title{非结构化路口多车轨迹规划：题目 8–10 证明}
+\author{（内部草案）}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{背景与约定（承接题目 0–7）}
+沿用先前记号：环境障碍集 $O\subset\R^2$ 为闭集；网格分辨率 $r>0$，网格单元（闭）方块记为 $Q(c)$，$c\in\Z^2$；单车碰撞核为圆盘 $B_R=\{x\in\R^2:\|x\|\le R\}$ 或\emph{胶囊} $\mathrm{Cap}([a,b],R)=(\,[a,b]\,\oplus B_R)$。Minkowski 和 $\oplus$ 与差 $\ominus$ 按常规定义。时间以步长 $\Delta t>0$ 离散用于参数化（但 SIPP 允许连续等待）。对两车 $i,j$ 的\emph{相对碰撞核}为半径 $R_{ij}=R_i+R_j$ 的圆盘。
+
+\bigskip
+\section*{题目 8（碰撞核从圆到胶囊的等价离散化）}
+
+\subsection*{问题表述}
+工程上常用“中心曲线 $+$ 圆核”离散为“网格资源（顶点/边）占用”，并对静态障碍做栅格膨胀；而连续几何上，车辆的真实占用是\emph{胶囊}（线段扫掠的 Minkowski 和）。本题证明二者在合理条件下的\emph{等价（保守）性}。
+
+\begin{definition}[栅格膨胀与邻域半径]
+设 Chebyshev 范数 $\|x\|_\infty=\max(|x_1|,|x_2|)$。令
+$m(R):=\left\lceil\tfrac{R}{r}\right\rceil$，并定义对栅格障碍集合 $\mathcal{B}\subset\Z^2$ 的 $m$-邻域
+\[
+\mathcal{B}^{\oplus m}=\{\,c\in\Z^2:\ \exists b\in\mathcal{B},\ \|c-b\|_\infty\le m\,\}.
+\]
+空间上相应的\emph{凸并}为 $\bigcup_{c\in\mathcal{B}^{\oplus m}} Q(c)$。
+\end{definition}
+
+\begin{lemma}[栅格膨胀的几何界]\label{lem:grid-inflate}
+设 $O$ 的栅格近似为 $\bigcup_{b\in\mathcal{B}} Q(b)$。则对任意 $R\ge 0$ 有
+\[
+\Big(\bigcup_{b\in\mathcal{B}} Q(b)\Big)\ \oplus\ B_R\ \subseteq\ \bigcup_{c\in\mathcal{B}^{\oplus m(R)}} Q(c).
+\]
+即对障碍做 Chebyshev 邻域 $m(R)$ 的栅格膨胀是对 Minkowski 膨胀 $B_R$ 的保守外近似。
+\end{lemma}
+
+\begin{proof}
+对任一点 $x\in Q(b)\oplus B_R$，存在 $u\in Q(b)$ 与 $v\in B_R$ 使 $x=u+v$。取包含 $x$ 的栅元 $Q(c)$：有 $\|c-b\|_\infty\le \|x-u\|_\infty/r \le \|v\|_\infty/r \le \|v\|_2/r\le R/r$，故 $c\in\mathcal{B}^{\oplus m(R)}$。
+\end{proof}
+
+\begin{lemma}[离散中心线覆盖连续线段]\label{lem:cover}
+考虑 8 邻接栅格路径 $c_0,c_1,\dots,c_K$，满足\emph{无对角切角}规则：若 $c_{k+1}-c_k=(\pm1,\pm1)$，则 $c_k+(\pm1,0)$ 与 $c_k+(0,\pm1)$ 皆非障碍。则每一步的中心连线段
+$[p_k,p_{k+1}]$（$p_k$ 为 $Q(c_k)$ 中心）包含于 $Q(c_k)\cup Q(c_{k+1})\cup Q(c_k+(\pm1,0))\cup Q(c_k+(0,\pm1))$ 的凸并。
+\end{lemma}
+
+\begin{proof}
+轴向移动显然；对对角移动，由“无切角”可知两个相邻轴向单元均为空，自然四方块的凸并覆盖对角线段。
+\end{proof}
+
+\begin{theorem}[圆$\Rightarrow$胶囊的保守安全性]\label{thm:cap-safe}
+设离散路径 $c_0,\dots,c_K$ 满足引理 \ref{lem:cover}，且对静态障碍使用
+$\mathcal{B}^{\oplus m(R)}$ 的栅格膨胀，保证所有经过单元均\emph{非障碍}。
+则以直线插值的连续中心曲线 $\gamma$ 的扫掠胶囊 $\bigcup_k \mathrm{Cap}([p_k,p_{k+1}],R)$
+完全避开\emph{原始}障碍 $O$。
+\end{theorem}
+
+\begin{proof}
+由引理 \ref{lem:cover}，每段线段 $[p_k,p_{k+1}]$ 包含于有限个空单元的凸并 $S_k$ 中。
+对任一段的胶囊 $\mathrm{Cap}([p_k,p_{k+1}],R)=[p_k,p_{k+1}]\oplus B_R \subseteq S_k\oplus B_R$。
+若 $S_k$ 中所有栅元均不属于 $\mathcal{B}^{\oplus m(R)}$，则由引理 \ref{lem:grid-inflate}，
+$S_k\oplus B_R$ 与 $O$ 不相交。对所有 $k$ 求并即得命题。
+\end{proof}
+
+\begin{theorem}[动态对车：离散分离$\Rightarrow$连续分离]\label{thm:pair}
+设两车的离散中心路径分别为 $c^i_k,c^j_\ell$，速度界满足 $v_{\max}\Delta t\le r$（每步至多跨一栅元）。
+令 $m_{ij}=\left\lceil\tfrac{R_i+R_j}{r}\right\rceil$。若对所有离散时刻 $t$，有
+\[
+\| c^i(t)-c^j(t)\|_\infty \ \ge\ m_{ij}+1,
+\]
+且每个对角步均满足无切角规则，并对两车同步线性插值，则连续中心曲线 $\gamma_i,\gamma_j$ 的相对距离在所有时间上皆满足
+$\|\gamma_i(\tau)-\gamma_j(\tau)\|_2>R_i+R_j$，即无碰撞。
+\end{theorem}
+
+\begin{proof}
+由 $v_{\max}\Delta t\le r$，插值期间两中心点各自至多在其当前单元与相邻单元的凸并内移动。Chebyshev 分离 $\ge m_{ij}+1$ 等价于两车占用的“$m_{ij}$ 邻域”单元族不相交。故任意时刻两中心所在的（各自）四方块凸并在 Chebyshev 意义下至少相隔一个单元；转为欧氏距离下得 $\|\cdot\|_2>(m_{ij})r\ge R_i+R_j$。
+\end{proof}
+
+\begin{remark}[工程准则]
+(1) 采用\emph{对角禁角}或\emph{无切角}规则；(2) 设定 $v_{\max}\Delta t\le r$；
+(3) 静态障碍以 $m(R)$ 邻域膨胀；(4) 动态对车以 $m_{ij}$ 邻域的资源互斥（在 SIPP 中体现为对相邻/扩展资源的禁行窗）。据此即可把“圆核中心-资源占用”的离散实现提升为“胶囊核”的连续安全保证。
+\end{remark}
+
+\bigskip
+\section*{题目 9（QP 轨迹化：不增碰撞与不降代价的充分条件）}
+
+\subsection*{问题表述}
+离散中心路径常需用二次规划（QP）做几何—速度—加速度平滑。我们给出一组\emph{可验证的}线性/凸约束，使得 QP 输出：
+(i) 不引入新的静态/动态碰撞（\emph{不增碰撞}）；(ii) 相对“低层时间代价”（到达时刻）
+\emph{不降低}（\emph{不降代价}），从而保守保持 ECBS 的上界与接受准则。
+
+\begin{definition}[参考序列与走廊]
+给定低层参考离散轨迹 $\{\bar p_k,\bar t_k\}_{k=0}^K$（按题目 8 的构造无碰撞）。
+定义\emph{凸安全走廊} $\mathcal{T}_k\subset\R^2$，满足：
+$\bar p_k\in\mathcal{T}_k$ 且 $\mathcal{T}_k\subset \R^2\setminus (O\oplus B_R)$；
+对每个 $k$ 与每个他车 $j$，存在凸集 $\mathcal{T}^{(ij)}_k\subset\R^2$ 使
+$\bar p_k-\bar q^{(j)}_k\in \mathcal{T}^{(ij)}_k\subset \R^2\setminus B_{R_i+R_j}$。
+\end{definition}
+
+\begin{definition}[QP 轨迹化（时间一致）]\label{def:QP}
+求解
+\[
+\min_{\{p_k\}_{k=0}^K}\ \ J=\sum_{k=1}^{K-1}\alpha\|p_{k+1}-2p_k+p_{k-1}\|_2^2\ +\ \beta\|p_k-\bar p_k\|_2^2
+\]
+\[
+\text{s.t. }\ p_k\in\mathcal{T}_k,\quad
+p_k-\bar q^{(j)}_k\in \mathcal{T}^{(ij)}_k\ \ (\forall j),\quad
+\|p_{k+1}-p_k\|_2\le v_{\max}\Delta t,\quad
+p_0=\bar p_0,\ p_K=\bar p_K,\ t_k=\bar t_k.
+\]
+\end{definition}
+
+\begin{theorem}[不增碰撞]\label{thm:qp-safe}
+若参考离散轨迹无碰撞，且走廊满足上述包含关系，则定义 \ref{def:QP} 的可行域非空（至少包含参考 $\bar p_k$），且任一可行解 $p_k$ 的\emph{线性插值}轨迹对静态障碍与任意他车均无碰撞。
+\end{theorem}
+
+\begin{proof}
+可行性：$\bar p_k\in\mathcal{T}_k$ 且 $\bar p_k-\bar q^{(j)}_k\in\mathcal{T}^{(ij)}_k$，速度界亦由低层构造满足，故参考解可行。
+
+静态安全：$p_k\in\mathcal{T}_k\subset \R^2\setminus(O\oplus B_R)$，且 $\mathcal{T}_k$ 凸，故线性插值段
+$[p_k,p_{k+1}]\subset \conv(\mathcal{T}_k\cup\mathcal{T}_{k+1})\subset \R^2\setminus(O\oplus B_R)$。
+
+动态安全：对任意他车 $j$，由 $p_k-\bar q^{(j)}_k\in \mathcal{T}^{(ij)}_k\subset \R^2\setminus B_{R_i+R_j}$ 且凸性，得
+$[p_k,p_{k+1}]-[\bar q^{(j)}_k,\bar q^{(j)}_{k+1}]\subset \R^2\setminus B_{R_i+R_j}$，
+其中他车沿参考（已由高层确保互斥）插值运动。故在每个采样间隔内两车欧氏距离 $>R_i+R_j$。
+\end{proof}
+
+\begin{theorem}[不降代价（时间代价保持）]\label{thm:qp-not-less}
+若将时间参数固定为 $t_k=\bar t_k$，则 QP 输出轨迹的到达时刻 $t_K$ 等于参考 $\bar t_K$，即\emph{不降低}时间代价；进而 ECBS 的联合上界可继续取低层原值（或取 $\max\{\text{原值},\text{QP值}\}$ 保守无害）。
+\end{theorem}
+
+\begin{proof}
+时间由约束固定，故到达时刻恒等；“不降低”成立。上界的记录若继续使用低层值（更大或相等）则满足题目 5 的接受准则不变。
+\end{proof}
+
+\begin{remark}[若允许时间自由]
+若希望 QP 同时优化时间，可改为附加 $\lambda\sum_k (t_{k+1}-t_k)$ 并约束 $t_K\ge\bar t_K$；
+此时仍有“\emph{不降代价}”且可能\emph{增大}，保持保守性。若允许 $t_K\le\bar t_K$（提早到达），则建议\emph{仍以低层时间}作为 ECBS 上界参与判定；该做法不影响题目 5 的保证。
+\end{remark}
+
+\begin{corollary}[最优性与平滑性的兼得]
+在定理 \ref{thm:qp-safe}–\ref{thm:qp-not-less} 条件下，QP 最优解 $p^\star_k$ 相比参考 $\bar p_k$ 具有不更差的平滑度（$J$ 不增）且不增碰撞、不降时间代价；从而可作为\emph{可视化/执行轨迹}替换低层折线，而不破坏 ECBS 的数学保证。
+\end{corollary}
+
+\bigskip
+\section*{题目 10（“可撤销结构先验/代价整形”对可达性与次优界的保持）}
+
+\subsection*{问题表述}
+工程中常在低层与高层引入\emph{可撤销的结构先验}（如潜势排序、右侧通行偏好、道路优先级等）以加速搜索，但不希望破坏完备性与 $w\varepsilon_{\mathrm{LL}}$ 次优界。本题形式化其\emph{安全使用准则}并给出证明。
+
+\begin{definition}[安全的先验注入]
+\begin{itemize}
+\item \textbf{低层}：Weighted A* 的主键仍为 $f=g+\varepsilon_{\mathrm{LL}}h$；允许次键
+$\phi_{\mathrm{LL}}(n)$ 作\emph{并列}排序（如字典序），但\emph{不}改变 $g,h$ 的计算与可达性。
+\item \textbf{高层}：FOCAL 的成员条件保持 $\LB(n)\le w\,\LBmin$；在 FOCAL 内用次键
+$\phi_{\mathrm{HL}}(n)$（如“更少交叉口”“更一致流向”等）选点，\emph{不}改变 $\LB$、约束与接受准则。
+\end{itemize}
+\end{definition}
+
+\begin{theorem}[低层保证不变]\label{thm:ll-safe}
+在低层，任何仅作\emph{次序打破}的先验 $\phi_{\mathrm{LL}}$ 都不改变 Weighted A* 的
+$\varepsilon_{\mathrm{LL}}$-次优保证与完备性。
+\end{theorem}
+
+\begin{proof}
+Weighted A* 的理论只依赖于以 $f=g+\varepsilon h$ 的非减次序弹出结点以及停止准则“首次到达目标时 $g\le\varepsilon\,\OPT$”的标准推导；对 $f$ 相等的结点如何打破平手不影响这两点。因此先验仅作为次键不会改变解的保证。
+\end{proof}
+
+\begin{theorem}[高层保证不变]\label{thm:hl-safe}
+在高层，若 FOCAL 成员条件保持 $\LB\le w\LBmin$，且接受准则仍为
+$\UB\le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$，则任何仅在 FOCAL 内改变展开顺序的先验
+$\phi_{\mathrm{HL}}$ 都不改变完备性与 $w\varepsilon_{\mathrm{LL}}$ 次优界。
+\end{theorem}
+
+\begin{proof}
+题目 5 的有界次优性只用到了（i）$\LBmin\le\OPT$；（ii）无冲突结点的 $\UB\le \varepsilon_{\mathrm{LL}}\OPT(n)$；（iii）接受准则的不等式。FOCAL 内的具体\emph{谁先展开}只影响搜索代价，不影响何时存在满足不等式的结点。完备性基于题目 7 的有限分裂与可满足性分裂（题目 4），同样与 FOCAL 内部顺序无关。
+\end{proof}
+
+\begin{proposition}[“整形但不改键”的一般充分条件]\label{prop:shape}
+设有变换 $\psi$ 作用于评分但满足：
+(1) OPEN 插入/弹出时用于\emph{成员判定}与\emph{接受判定}的关键量（低层的 $f$，高层的 $\LB$ 与判定式）不受 $\psi$ 影响；
+(2) $\psi$ 不改变低层/高层的可行域（约束不变）。
+则解集、完备性与 $w\varepsilon_{\mathrm{LL}}$ 界与原算法一致。
+\end{proposition}
+
+\begin{proof}
+由定义直接推出：所有关于最优性与终止性的论证均仅依赖关键量与可行域。$\psi$ 只改变探索顺序，不改变判定集合与可行集合。
+\end{proof}
+
+\begin{remark}[反例与警示]
+若将“潜势”\emph{加到} $g$ 或 $h$ 并用于计算 $f=g+\varepsilon h$，或改变 $\LB$ 的定义，则可能破坏可采纳性/一致性与 $w\varepsilon_{\mathrm{LL}}$ 界——这超出了“可撤销先验”的范畴，应谨慎。
+\end{remark}
+
+\bigskip
+\section*{小结}
+题目 8 用 Minkowski 几何与栅格邻域证明了“圆核中心-资源占用”的离散实现对“胶囊核”是保守安全的，并给出动态对车的离散$\Rightarrow$连续分离条件；题目 9 给出 QP 轨迹化的\emph{可验证}凸约束，使其不增碰撞且不降（或保持）时间代价，从而不破坏 ECBS 接受准则；题目 10 形式化“可撤销结构先验”的安全使用边界，证明在\emph{不改关键键值}的前提下，完备性与 $w\varepsilon_{\mathrm{LL}}$ 次优界保持不变。
+
+\end{document}

@@ -1,0 +1,86 @@
+<section id="prob0">
+    <h2>题目 0（模型与符号）</h2>
+  
+    <h3>设定</h3>
+    <p>
+      二维栅格世界以分辨率 <em>r &gt; 0</em> 映射到世界坐标系 <em>&#8477;<sup>2</sup></em>；车辆状态
+      <em>s=(x,y,\theta,v,t)</em> 按 v-Hybrid 运动学离散推进，时间以步长 <em>\Delta t &gt; 0</em> 单调递增，
+      即 <em>t_{\mathrm{new}} = t + \Delta t</em>。这一约定与实现中的
+      <code>VehicleState</code> 更新时间一致。:contentReference[oaicite:0]{index=0} :contentReference[oaicite:1]{index=1}
+    </p>
+  
+    <h3>SIPP 时空图</h3>
+    <p>
+      对每个栅格键（经由世界坐标到网格坐标的变换），维护安全时间区间（safe intervals）的有序集合；
+      动态/静态占用以有序区间表增量维护（插入后合并）。实现侧对应于时空图结构
+      <code>EfficientSIPPSpaceTimeMap</code>：使用有序的
+      <code>dynamic_occupancy</code> 与针对单车的增量更新流程。:contentReference[oaicite:2]{index=2} :contentReference[oaicite:3]{index=3} :contentReference[oaicite:4]{index=4}
+    </p>
+  
+    <h3>低层规划接口</h3>
+    <p>
+      低层 <code>VHybridSIPPPlanner.plan(agent, constraints)</code> 返回三元组：
+      可行轨迹 <code>trajectory</code>、下界 <code>lower_bound</code>、上界
+      <code>upper_bound</code>。在 ECBS 根节点处，各车的 LB/UB 求和形成全局
+      LB/UB（<em>\sum_i L_i</em> 与 <em>\sum_i \mathrm{UB}_i</em>）。实现中根节点计算显式读取
+      <code>result['lower_bound']</code> 与 <code>result['upper_bound']</code>。:contentReference[oaicite:5]{index=5} :contentReference[oaicite:6]{index=6}
+    </p>
+  
+    <h3>高层 ECBS(w, \varepsilon_{LL})</h3>
+    <p>
+      高层采用 ECBS：使用 OPEN/FOCAL 搜索；低层以参数
+      <em>\varepsilon_{LL}</em> 求解单车受约束最短时间路径；整体在「无冲突节点」上应用接受规则
+      <em>\mathrm{UB} \le w \cdot \varepsilon_{LL} \cdot \mathrm{LB}_{\min}</em>。:contentReference[oaicite:7]{index=7}
+    </p>
+  </section>
+  
+  <hr/>
+  
+  <section id="prob1">
+    <h2>题目 1（SIPP 可行性正确性）</h2>
+  
+    <h3>命题 1.</h3>
+    <p>
+      若一条单车离散轨迹的每段仅在该段所在栅格的「安全时间区间」内通过（且段与段之间时间连续衔接），则该轨迹在 SIPP 时空图上无顶点/边/时间冲突，即为可行解。:contentReference[oaicite:8]{index=8}
+    </p>
+  
+    <h3>证明</h3>
+    <div class="proof">
+      <p>
+        <strong>(1) 安全区间的构造与闭性：</strong>
+        SIPP 安全区间由从该栅格的「已占用时间集合」（含静态与动态占用）中删去占用，再做有序合并而得；因此每个安全区间族均为一组不相交的开闭区间。实现中维护有序区间表，并在插入后合并重叠区间（保证互不相交）。:contentReference[oaicite:9]{index=9} :contentReference[oaicite:10]{index=10}
+      </p>
+      <p>
+        <strong>(2) 顶点/时间冲突不可能：</strong>
+        设轨迹段 <em>[t_a,t_b]</em> 对应穿越某栅格，其时间完全落入该栅格的某一安全区间。由安全区间与占用区间互为补集且不相交知，
+        该段与任何他车占用在顶点-时间上不相交，因此不存在顶点/时间冲突。:contentReference[oaicite:11]{index=11}
+      </p>
+      <p>
+        <strong>(3) 边冲突等价于相邻栅格的同时占用交叠：</strong>
+        边冲突仅在相邻栅格于同一时间窗口发生占用交叠时出现。由于每段的时间完全包含于相应栅格的安全区间，且相邻段时间连续（<em>t</em> 单调），
+        故不可能在相邻栅格同一时刻出现两段占用的交叠，从而排除边冲突。实现侧亦在低层检查段安全性时，对「顶点/边禁止的时间窗」采用统一的区间结构并进行采样核验。:contentReference[oaicite:12]{index=12} :contentReference[oaicite:13]{index=13} :contentReference[oaicite:14]{index=14}
+      </p>
+      <p>
+        <strong>(4) 与静态障碍一致：</strong>
+        段内采样基于统一的车辆占用足迹（圆形 footprint）检测静态障碍并与动态占用一致，
+        与上面的区间论证不矛盾。:contentReference[oaicite:15]{index=15}
+      </p>
+      <p>
+        综上，每段都位于其所在栅格的安全时间区间内且段间时间连续，则该轨迹在 SIPP 图上无任何类型冲突，命题得证。:contentReference[oaicite:16]{index=16}
+      </p>
+    </div>
+  
+    <h3>实现对齐（可核查点）</h3>
+    <ul>
+      <li>
+        区间维护：<code>_merge_intervals</code> 用于插入后合并重叠，保证安全区间有序互不交叠。:contentReference[oaicite:17]{index=17}
+      </li>
+      <li>
+        时空占用结构：<code>dynamic_occupancy</code> 为每栅格保存有序区间表；单车轨迹变更采用「先删除旧占用→再增量插入新占用」的流程。:contentReference[oaicite:18]{index=18} :contentReference[oaicite:19]{index=19}
+      </li>
+      <li>
+        段安全性检查：统一在 <em>段采样</em> 上对静态障碍与（顶点/边）禁止时间窗进行核验，确保与理论假设一致。:contentReference[oaicite:20]{index=20}
+      </li>
+    </ul>
+  </section>
+  

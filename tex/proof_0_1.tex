@@ -1,0 +1,144 @@
+% !TEX program = xelatex
+\documentclass[12pt]{ctexart}
+
+% ---------- Packages ----------
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{enumitem}
+\setlist{nosep}
+
+% ---------- Theorem Styles ----------
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+
+% ---------- Macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\DeclareMathOperator{\dist}{dist}
+\newcommand{\OPT}{\mathrm{OPT}}
+
+\title{非结构化路口多车轨迹规划：题目 0–1 证明}
+\author{（内部草案）}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{题目 0（模型与符号）}
+\textbf{设定.}
+给定分辨率 $r>0$，用映射
+\[
+\phi_r:\ \R^2 \to \Z^2,\qquad 
+\phi_r(x,y)=\big(\lfloor x/r \rfloor,\ \lfloor y/r \rfloor\big)
+\]
+将世界坐标系嵌入到规则网格。单车状态
+\[
+s=(x,y,\theta,v,t)\in\R^2\times(-\pi,\pi]\times[0,\infty)\times[0,\infty)
+\]
+按离散时间步长 $\Delta t>0$ 单调推进，即 $t_{k+1}=t_k+\Delta t$。车辆运动学采用（连续时间）\emph{v-Hybrid} 模型的离散积分近似，在每个时间步对速度、转角等控制进行裁剪后更新 $(x,y,\theta,v)$。
+
+\medskip
+\textbf{时空资源与安全时间区间.}
+对每个网格顶点（或对应的\emph{资源}）$c\in\Z^2$，维护其动态占用的闭区间并集
+\[
+\mathcal{O}(c)\subseteq \big\{[a,b]\subseteq[0,\infty):\ a\le b\big\},
+\]
+并据此定义\emph{安全时间区间族}为补集上的极大半开区间并，
+\[
+\mathcal{S}(c)=\text{maximal union of half-open intervals in }[0,\infty)\setminus \textstyle\bigcup\mathcal{O}(c).
+\]
+必要时也对有向边资源 $(u\!\to\!v)$ 维护对应的 $\mathcal{O}(u\!\to\!v)$ 与 $\mathcal{S}(u\!\to\!v)$。
+
+\medskip
+\textbf{低层规划接口.}
+给定车辆 $i$ 与（来自高层的）约束集 $\mathcal{C}$，低层规划返回三元组
+\[
+\big(\textsf{trajectory}_i,\ \mathrm{UB}_i,\ \mathrm{LB}_i\big),
+\]
+其中 $\textsf{trajectory}_i$ 为可行（若存在）的单车轨迹，$\mathrm{UB}_i$ 为其代价（行驶时间）上界，$\mathrm{LB}_i$ 为在 $\mathcal{C}$ 约束下从起点到终点的可采纳下界。
+
+\medskip
+\textbf{高层 ECBS$(w,\varepsilon_{\mathrm{LL}})$.}
+高层用 OPEN/FOCAL 搜索管理冲突分裂，结点的全局上下界为
+\[
+\mathrm{LB}=\sum_i \mathrm{LB}_i,\qquad \mathrm{UB}=\sum_i \mathrm{UB}_i.
+\]
+当展开到\emph{无冲突}节点并满足显式接受规则
+\[
+\boxed{\ \mathrm{UB}\ \le\ w\cdot \varepsilon_{\mathrm{LL}}\cdot \mathrm{LB}_{\min}\ },
+\]
+（其中 $\mathrm{LB}_{\min}$ 为 OPEN 中当前最小下界）则返回该联合解。
+
+\subsection*{题解（规范化与基本性质）}
+\begin{proposition}[时间单调与状态可达性的一致性]
+在任意固定 $\Delta t>0$ 下，若运动学更新的离散积分在每步对控制进行有界裁剪（速度$\in[0,v_{\max}]$、转角有界），则
+$t$ 单调递增，且每一步状态更新均在有界 Lipschitz 常数控制下连续依赖于控制，从而离散推进与连续可达性一致：当 $\Delta t\to 0$ 时趋于连续轨迹族。
+\end{proposition}
+
+\begin{proof}
+速度/转角裁剪保证每步有限位移与有界角速率，时间定义给出 $t_{k+1}>t_k$。运动学方程是关于控制的光滑映射，离散积分误差由标准数值积分误差估计控制，随 $\Delta t\to 0$ 消失，故与连续可达性一致。
+\end{proof}
+
+\begin{proposition}[安全区间良定义]
+对每个资源 $c$，若在任何时刻只进行有限次\emph{增量}插入/删除占用区间并进行相邻合并，则 $\mathcal{O}(c)$ 始终为有限个闭区间的并；其补集上的极大半开区间并 $\mathcal{S}(c)$ 唯一存在，且对任意有限 $[0,T]$，$\mathcal{S}(c)\cap[0,T]$ 亦为有限并。
+\end{proposition}
+
+\begin{proof}
+有限次\,+\,相邻合并保持闭区间族的有限性与有序性；实轴上有限闭集的补集在任意有界区间内是有限个开（或半开）区间之并；取极大化即得唯一表示。
+\end{proof}
+
+\begin{remark}
+实践中对顶点与有向边分别维护安全区间，可统一为“资源 $\rho$ 的安全区间族 $\mathcal{S}(\rho)$”，便于在高层 CBS 分裂时生成“禁止占用 $\rho$ 的某个时间窗”的约束。
+\end{remark}
+
+\bigskip
+
+\section*{题目 1（SIPP 可行性正确性）}
+\textbf{命题.} 设一条单车离散轨迹 $P=(s_0,\dots,s_K)$，其时间序列严格单调
+$0\le t_0<t_1<\cdots<t_K$。记每段 $[s_k\!\to\!s_{k+1}]$ 在网格中穿越的资源序列
+$\rho_{k,1},\rho_{k,2},\dots$ 及对应占用时间窗 $I_{k,1},I_{k,2},\dots$（这些时间窗两两首尾相接，覆盖 $[t_k,t_{k+1}]$）。若对\emph{每一段、每一被穿越资源}均有
+\[
+I_{k,j}\ \subseteq\ \mathcal{S}(\rho_{k,j}),
+\]
+则该轨迹与当前系统中\emph{所有已登记占用}不发生顶点/边/时间冲突；亦即 $P$ 在 SIPP 时空图上是可行的。
+
+\subsection*{解答（严格证明）}
+\begin{proof}
+将冲突统一表述为资源-时间相交：记已登记占用的闭集
+\[
+\mathcal{B}\;=\;\bigcup_{\rho}\ \bigcup_{[a,b]\in\mathcal{O}(\rho)} \big(\{\rho\}\times[a,b]\big)
+\subseteq \{\text{资源}\}\times[0,\infty).
+\]
+轨迹 $P$ 的占用集定义为
+\[
+\mathcal{A}(P)\;=\;\bigcup_{k=0}^{K-1}\ \bigcup_j \big(\{\rho_{k,j}\}\times I_{k,j}\big).
+\]
+目标是证 $\mathcal{A}(P)\cap \mathcal{B}=\varnothing$。由条件 $I_{k,j}\subseteq\mathcal{S}(\rho_{k,j})$，
+又 $\mathcal{S}(\rho)$ 定义为 $[0,\infty)\setminus \bigcup\mathcal{O}(\rho)$ 的极大半开区间并，故对任意资源 $\rho$ 与任意 $J\subseteq\mathcal{S}(\rho)$ 均有
+$J\cap \bigcup\mathcal{O}(\rho)=\varnothing$。逐段逐资源套用即得
+\[
+\big(\{\rho_{k,j}\}\times I_{k,j}\big)\ \cap\ 
+\bigcup_{[a,b]\in\mathcal{O}(\rho_{k,j})}\big(\{\rho_{k,j}\}\times[a,b]\big)\;=\;\varnothing,
+\]
+并对所有 $k,j$ 求并，得到 $\mathcal{A}(P)\cap \mathcal{B}=\varnothing$。
+
+将统一表述还原到经典三类冲突可得：
+\begin{itemize}
+  \item \emph{顶点冲突}：取资源为网格顶点 $c$，上式即断言在相同顶点的时间窗无交；
+  \item \emph{边交换冲突}：取资源为有向边 $(u\!\to\!v)$ 与 $(v\!\to\!u)$，两者分别独立受其 $\mathcal{S}$ 约束，时间窗无交则不可能“几乎同时对向穿越”；
+  \item \emph{时间冲突（同一点同窗的重叠）}：已由资源-时间相交为空一并排除。
+\end{itemize}
+因此 $P$ 在 SIPP 时空图上可行。证毕。
+\end{proof}
+
+\begin{remark}[关于半开端点与“擦边”]
+实践中将安全区间设为半开如 $(a,b]$ 可消除同一端点的零测度“同时到达”歧义；若采用闭区间表示占用，则将安全区间取补集的极大开区间并并在实现里作 $\pm\varepsilon$ 的一致化即可，二者等价于在端点处的细小时间让步。
+\end{remark}
+
+\end{document}

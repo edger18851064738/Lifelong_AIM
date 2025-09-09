@@ -1,0 +1,876 @@
+% !TEX program = xelatex
+\documentclass[12pt]{ctexart}
+
+% ---------- Page & Layout ----------
+\usepackage[a4paper,margin=1in]{geometry}
+\linespread{1.12}            % 行距稍加宽，阅读更舒适
+\setlength{\parskip}{0.5em}   % 段后间距
+
+% ---------- Math & Symbols ----------
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{dsfont}           % \mathds{1} 指示函数
+\allowdisplaybreaks           % 允许多行公式分页
+\numberwithin{equation}{section}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+
+% ---------- Graphics & Tables ----------
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\graphicspath{{figs/}}        % 可选：统一图路径
+\usepackage[labelfont=bf]{caption}
+
+% ---------- Algorithms ----------
+\usepackage{algorithm}
+\usepackage{algpseudocode}    % 与 algorithm 配合（algorithmicx 宏包接口）
+% 让中文环境下算法关键词更顺口（可按需调整）
+\algrenewcommand\algorithmicrequire{\textbf{输入:}}
+\algrenewcommand\algorithmicensure{\textbf{输出:}}
+\algrenewcommand\algorithmicif{\textbf{if}}
+\algrenewcommand\algorithmicthen{\textbf{then}}
+\algrenewcommand\algorithmicelse{\textbf{else}}
+\algrenewcommand\algorithmicfor{\textbf{for}}
+\algrenewcommand\algorithmicwhile{\textbf{while}}
+\algrenewcommand\algorithmicreturn{\textbf{return}}
+
+% ---------- Lists ----------
+\usepackage{enumitem}
+\setlist{nosep}               % 列表紧凑
+\setlist[itemize,1]{label=•}
+
+% ---------- Links ----------
+\usepackage{hyperref}
+\hypersetup{
+  pdfauthor={},
+  pdftitle={非结构化路口多车轨迹规划：数学证明与附录},
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue
+}
+
+% ---------- Clever references (智能引用) ----------
+\usepackage[nameinlink]{cleveref}
+% 中文别名（可交叉引用为“定理 1”“引理 2”等）
+\crefname{theorem}{定理}{定理}
+\Crefname{theorem}{定理}{定理}
+\crefname{lemma}{引理}{引理}
+\Crefname{lemma}{引理}{引理}
+\crefname{proposition}{命题}{命题}
+\Crefname{proposition}{命题}{命题}
+\crefname{corollary}{推论}{推论}
+\Crefname{corollary}{推论}{推论}
+\crefname{definition}{定义}{定义}
+\Crefname{definition}{定义}{定义}
+\crefname{remark}{备注}{备注}
+\Crefname{remark}{备注}{备注}
+\crefname{algorithm}{算法}{算法}
+\Crefname{algorithm}{算法}{算法}
+\crefname{equation}{式}{式}
+\Crefname{equation}{式}{式}
+\crefname{figure}{图}{图}
+\Crefname{figure}{图}{图}
+\crefname{table}{表}{表}
+\Crefname{table}{表}{表}
+
+% ---------- Theorem Styles ----------
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{corollary}[theorem]{推论}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{assumption}[theorem]{假设}
+\newtheorem{example}[theorem]{例}
+% 可选：题目环境（若需要“题目 n（标题）”的编号引用）
+\newtheorem{problem}{题目}[section]
+
+% 自定义 QED 符号（黑方块）
+\makeatletter
+\def\pushQED{\qedhere}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\makeatother
+
+% ---------- Math Macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\LB}{\mathrm{LB}}
+\newcommand{\UB}{\mathrm{UB}}
+\newcommand{\LBmin}{\mathrm{LB}_{\min}}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\sgn}{sgn}
+
+% 括号类宏（需 mathtools）
+\DeclarePairedDelimiter\abs{\lvert}{\rvert}
+\DeclarePairedDelimiter\norm{\lVert}{\rVert}
+\DeclarePairedDelimiter\ceil{\lceil}{\rceil}
+\DeclarePairedDelimiter\floor{\lfloor}{\rfloor}
+\DeclarePairedDelimiter\inner{\langle}{\rangle}
+% 集合构造
+\DeclarePairedDelimiterX\set[1]\lbrace\rbrace{\,#1\,}
+% 指示函数
+\newcommand{\indic}{\mathds{1}}
+% 粗体向量（斜体）
+\newcommand{\vv}[1]{\bm{#1}}
+
+% ---------- Title ----------
+\title{非结构化路口多车轨迹规划：数学证明与附录（题目 0–12）}
+\author{（内部草案）}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+
+\section*{题目 0（模型与符号）}
+\textbf{设定.}
+给定分辨率 $r>0$，用映射
+\[
+\phi_r:\ \R^2 \to \Z^2,\qquad 
+\phi_r(x,y)=\big(\lfloor x/r \rfloor,\ \lfloor y/r \rfloor\big)
+\]
+将世界坐标系嵌入到规则网格。单车状态
+\[
+s=(x,y,\theta,v,t)\in\R^2\times(-\pi,\pi]\times[0,\infty)\times[0,\infty)
+\]
+按离散时间步长 $\Delta t>0$ 单调推进，即 $t_{k+1}=t_k+\Delta t$。车辆运动学采用（连续时间）\emph{v-Hybrid} 模型的离散积分近似，在每个时间步对速度、转角等控制进行裁剪后更新 $(x,y,\theta,v)$。
+
+\medskip
+\textbf{时空资源与安全时间区间.}
+对每个网格顶点（或对应的\emph{资源}）$c\in\Z^2$，维护其动态占用的闭区间并集
+\[
+\mathcal{O}(c)\subseteq \big\{[a,b]\subseteq[0,\infty):\ a\le b\big\},
+\]
+并据此定义\emph{安全时间区间族}为补集上的极大半开区间并，
+\[
+\mathcal{S}(c)=\text{maximal union of half-open intervals in }[0,\infty)\setminus \textstyle\bigcup\mathcal{O}(c).
+\]
+必要时也对有向边资源 $(u\!\to\!v)$ 维护对应的 $\mathcal{O}(u\!\to\!v)$ 与 $\mathcal{S}(u\!\to\!v)$。
+
+\medskip
+\textbf{低层规划接口.}
+给定车辆 $i$ 与（来自高层的）约束集 $\mathcal{C}$，低层规划返回三元组
+\[
+\big(\textsf{trajectory}_i,\ \mathrm{UB}_i,\ \mathrm{LB}_i\big),
+\]
+其中 $\textsf{trajectory}_i$ 为可行（若存在）的单车轨迹，$\mathrm{UB}_i$ 为其代价（行驶时间）上界，$\mathrm{LB}_i$ 为在 $\mathcal{C}$ 约束下从起点到终点的可采纳下界。
+
+\medskip
+\textbf{高层 ECBS$(w,\varepsilon_{\mathrm{LL}})$.}
+高层用 OPEN/FOCAL 搜索管理冲突分裂，结点的全局上下界为
+\[
+\mathrm{LB}=\sum_i \mathrm{LB}_i,\qquad \mathrm{UB}=\sum_i \mathrm{UB}_i.
+\]
+当展开到\emph{无冲突}节点并满足显式接受规则
+\[
+\boxed{\ \mathrm{UB}\ \le\ w\cdot \varepsilon_{\mathrm{LL}}\cdot \mathrm{LB}_{\min}\ },
+\]
+（其中 $\mathrm{LB}_{\min}$ 为 OPEN 中当前最小下界）则返回该联合解。
+
+\subsection*{题解（规范化与基本性质）}
+\begin{proposition}[时间单调与状态可达性的一致性]
+在任意固定 $\Delta t>0$ 下，若运动学更新的离散积分在每步对控制进行有界裁剪（速度$\in[0,v_{\max}]$、转角有界），则
+$t$ 单调递增，且每一步状态更新均在有界 Lipschitz 常数控制下连续依赖于控制，从而离散推进与连续可达性一致：当 $\Delta t\to 0$ 时趋于连续轨迹族。
+\end{proposition}
+
+\begin{proof}
+速度/转角裁剪保证每步有限位移与有界角速率，时间定义给出 $t_{k+1}>t_k$。运动学方程是关于控制的光滑映射，离散积分误差由标准数值积分误差估计控制，随 $\Delta t\to 0$ 消失，故与连续可达性一致。
+\end{proof}
+
+\begin{proposition}[安全区间良定义]
+对每个资源 $c$，若在任何时刻只进行有限次\emph{增量}插入/删除占用区间并进行相邻合并，则 $\mathcal{O}(c)$ 始终为有限个闭区间的并；其补集上的极大半开区间并 $\mathcal{S}(c)$ 唯一存在，且对任意有限 $[0,T]$，$\mathcal{S}(c)\cap[0,T]$ 亦为有限并。
+\end{proposition}
+
+\begin{proof}
+有限次\,+\,相邻合并保持闭区间族的有限性与有序性；实轴上有限闭集的补集在任意有界区间内是有限个开（或半开）区间之并；取极大化即得唯一表示。
+\end{proof}
+
+\begin{remark}
+实践中对顶点与有向边分别维护安全区间，可统一为“资源 $\rho$ 的安全区间族 $\mathcal{S}(\rho)$”，便于在高层 CBS 分裂时生成“禁止占用 $\rho$ 的某个时间窗”的约束。
+\end{remark}
+
+\bigskip
+
+\section*{题目 1（SIPP 可行性正确性）}
+\textbf{命题.} 设一条单车离散轨迹 $P=(s_0,\dots,s_K)$，其时间序列严格单调
+$0\le t_0<t_1<\cdots<t_K$。记每段 $[s_k\!\to\!s_{k+1}]$ 在网格中穿越的资源序列
+$\rho_{k,1},\rho_{k,2},\dots$ 及对应占用时间窗 $I_{k,1},I_{k,2},\dots$（这些时间窗两两首尾相接，覆盖 $[t_k,t_{k+1}]$）。若对\emph{每一段、每一被穿越资源}均有
+\[
+I_{k,j}\ \subseteq\ \mathcal{S}(\rho_{k,j}),
+\]
+则该轨迹与当前系统中\emph{所有已登记占用}不发生顶点/边/时间冲突；亦即 $P$ 在 SIPP 时空图上是可行的。
+
+\subsection*{解答（严格证明）}
+\begin{proof}
+将冲突统一表述为资源-时间相交：记已登记占用的闭集
+\[
+\mathcal{B}\;=\;\bigcup_{\rho}\ \bigcup_{[a,b]\in\mathcal{O}(\rho)} \big(\{\rho\}\times[a,b]\big)
+\subseteq \{\text{资源}\}\times[0,\infty).
+\]
+轨迹 $P$ 的占用集定义为
+\[
+\mathcal{A}(P)\;=\;\bigcup_{k=0}^{K-1}\ \bigcup_j \big(\{\rho_{k,j}\}\times I_{k,j}\big).
+\]
+目标是证 $\mathcal{A}(P)\cap \mathcal{B}=\varnothing$。由条件 $I_{k,j}\subseteq\mathcal{S}(\rho_{k,j})$，
+又 $\mathcal{S}(\rho)$ 定义为 $[0,\infty)\setminus \bigcup\mathcal{O}(\rho)$ 的极大半开区间并，故对任意资源 $\rho$ 与任意 $J\subseteq\mathcal{S}(\rho)$ 均有
+$J\cap \bigcup\mathcal{O}(\rho)=\varnothing$。逐段逐资源套用即得
+\[
+\big(\{\rho_{k,j}\}\times I_{k,j}\big)\ \cap\ 
+\bigcup_{[a,b]\in\mathcal{O}(\rho_{k,j})}\big(\{\rho_{k,j}\}\times[a,b]\big)\;=\;\varnothing,
+\]
+并对所有 $k,j$ 求并，得到 $\mathcal{A}(P)\cap \mathcal{B}=\varnothing$。
+
+将统一表述还原到经典三类冲突可得：
+\begin{itemize}
+  \item \emph{顶点冲突}：取资源为网格顶点 $c$，上式即断言在相同顶点的时间窗无交；
+  \item \emph{边交换冲突}：取资源为有向边 $(u\!\to\!v)$ 与 $(v\!\to\!u)$，两者分别独立受其 $\mathcal{S}$ 约束，时间窗无交则不可能“几乎同时对向穿越”；
+  \item \emph{时间冲突（同一点同窗的重叠）}：已由资源-时间相交为空一并排除。
+\end{itemize}
+因此 $P$ 在 SIPP 时空图上可行。证毕。
+\end{proof}
+
+\begin{remark}[关于半开端点与“擦边”]
+实践中将安全区间设为半开如 $(a,b]$ 可消除同一端点的零测度“同时到达”歧义；若采用闭区间表示占用，则将安全区间取补集的极大开区间并并在实现里作 $\pm\varepsilon$ 的一致化即可，二者等价于在端点处的细小时间让步。
+\end{remark}
+
+\section*{背景与约定（承接题目 0–1）}
+默认采用题目 0 中的记号：分辨率 $r>0$、世界到网格映射 $\phi_r$、单车状态 $s=(x,y,\theta,v,t)$、时间步长 $\Delta t>0$ 单调推进；速度上界 $v_{\max}>0$，角速度上界 $\omega_{\max}>0$（如需要）。安全时间区间 $\mathcal{S}(\rho)$ 对应任一资源 $\rho$（顶点或有向边）。单车代价取\emph{到达时间}（\emph{行驶时间}等价），即从当前时刻 $t$ 到到达终点的最小所需时间。低层搜索使用 SIPP 图；若使用 Weighted A*，低层通胀因子记作 $\varepsilon_{\mathrm{LL}}\ge 1$。
+
+\bigskip
+\section*{题目 2（下界可采纳性）}
+\textbf{命题（SIPP/运动学一致的可采纳下界）.}
+令 $p=(x,y)$ 为当前位置，$p_g=(x_g,y_g)$ 为目标位置，定义
+\[
+h_{\text{Euc}}(p)\;=\;\frac{\|p-p_g\|_2}{v_{\max}}.
+\]
+在以\emph{到达时间}为代价的低层规划中，$h_{\text{Euc}}$ 是\emph{可采纳}下界；进一步，若考虑朝向与角速率上界 $\omega_{\max}$，定义
+\[
+\Delta\theta(p)\;=\;\min_{k\in\mathbb{Z}}\,\big|\theta-\mathrm{atan2}(y_g-y,x_g-x)+2k\pi\big|,\qquad 
+h_{\theta}\;=\;\frac{\Delta\theta(p)}{\omega_{\max}},
+\]
+且在\emph{转向与平移可并行}的模型下，取
+\[
+\boxed{\ h(p)\;=\;\max\{\,h_{\text{Euc}}(p),\ h_{\theta}\,\}\ }
+\]
+同样为可采纳下界；在\emph{不可并行}（需先/后转向）的模型下，取 $h_{\text{sum}}=h_{\text{Euc}}+h_{\theta}$ 亦为可采纳下界。将 SIPP 等待视作额外非负时间，保持可采纳性。
+
+\begin{proof}
+对任意可行连续轨迹 $\gamma:[t_0,t_f]\to\R^2$，速度约束给出
+$\|\dot\gamma(\tau)\|\le v_{\max}$，积分得 $\|\gamma(t_f)-\gamma(t_0)\|_2\le \int_{t_0}^{t_f}v_{\max}\,d\tau=v_{\max}(t_f-t_0)$，故 $t_f-t_0\ge \frac{\|p-p_g\|_2}{v_{\max}}=h_{\text{Euc}}$。角速率上界同理给出完成朝向变化至少需时 $h_\theta$。若两类动作可并行，则总时间 $\ge \max\{h_{\text{Euc}},h_\theta\}$；若不可并行，则 $\ge h_{\text{Euc}}+h_\theta$。SIPP 的等待仅\emph{增加}所需时间，忽略等待不会高估代价，故保持可采纳性。
+\end{proof}
+
+\begin{remark}[可合成的多源下界]
+任何一组下界 $h_1,h_2,\dots$ 只要各自可采纳，则 $h=\max_i h_i$ 亦可采纳；例如可将\emph{栅格最短步长}/$v_{\max}$、\emph{Dubins 曲率半径}下界、\emph{最小制动—再加速}时间下界等做上界保持的点态并合。
+\end{remark}
+
+\begin{corollary}[对约束/禁行窗的鲁棒性]
+若引入来自高层约束的禁行时间窗（在 SIPP 中体现为 $\mathcal{S}(\rho)$ 的削减），则上述 $h$ 仍可采纳：因为这些约束\emph{仅可能}增加必要等待或绕行，从而\emph{不会}使真实最短时间小于忽略等待/绕行得到的 $h$。
+\end{corollary}
+
+\bigskip
+\section*{题目 3（低层 A* 一致性）}
+\textbf{定义（一致性/单调性）.}
+启发式 $h$ 在以\emph{时间}为边权的 SIPP 图 $G=(\mathcal{V},\mathcal{E})$ 上称为\emph{一致}，若对任意边 $n\to n'$（对应某个资源过渡与合法进入时刻）满足
+\[
+h(n)\ \le\ c(n,n')\ +\ h(n'),
+\]
+其中 $c(n,n')$ 为从 $n$ 到 $n'$ 的\emph{最小}可行时间（包含必要等待）。
+
+\begin{theorem}[欧氏/角度下界的\emph{一致性}]
+题目 2 中的 $h_{\text{Euc}}$、$h_{\theta}$ 与 $h=\max\{h_{\text{Euc}},h_\theta\}$ 在 SIPP 图上是一致的；进而，$h_{\text{sum}}$ 在不可并行模型下亦一致。
+\end{theorem}
+
+\begin{proof}
+记 $p(n)$ 为结点 $n$ 的几何位置（或资源代表点），$p(n')$ 类似。欧氏距离满足三角不等式
+$\|p(n)-p_g\|_2 \le \|p(n)-p(n')\|_2 + \|p(n')-p_g\|_2$，两边同除 $v_{\max}$ 得
+\[
+h_{\text{Euc}}(n)\ \le\ \frac{\|p(n)-p(n')\|_2}{v_{\max}} + h_{\text{Euc}}(n').
+\]
+而 $c(n,n')\ge \frac{\|p(n)-p(n')\|_2}{v_{\max}}$（等待只会增大 $c$），故
+$h_{\text{Euc}}(n)\le c(n,n')+h_{\text{Euc}}(n')$。
+
+角度项用圆角距离的三角不等式：设目标视线角 $\psi(\cdot)=\mathrm{atan2}(y_g-y,x_g-x)$，则
+$\Delta\theta(n)\le \Delta\theta(n\to n') + \Delta\theta(n')$，
+并除以 $\omega_{\max}$ 得
+$h_\theta(n)\le \frac{\Delta\theta(n\to n')}{\omega_{\max}}+h_\theta(n')$。
+转向在该过渡的最小耗时不小于 $\frac{\Delta\theta(n\to n')}{\omega_{\max}}$，故
+$h_\theta(n)\le c(n,n')+h_\theta(n')$。
+
+对 $h=\max\{h_{\text{Euc}},h_\theta\}$，由
+$\max\{a_1,a_2\}\le \max\{b_1,b_2\}\le b_1+b_2$ 与上两式逐项成立，得
+\[
+h(n)\ =\ \max\{h_{\text{Euc}}(n),h_\theta(n)\}
+\ \le\ c(n,n')+ \max\{h_{\text{Euc}}(n'),h_\theta(n')\}
+\ =\ c(n,n')+h(n').
+\]
+不可并行情形，$h_{\text{sum}}=h_{\text{Euc}}+h_\theta$ 由两条不等式直接相加成立。
+\end{proof}
+
+\begin{corollary}[A*/Weighted A* 的性质]
+若 $\varepsilon_{\mathrm{LL}}=1$，A* 用一致 $h$ 则\emph{无需重开}结点且返回低层最优解。
+若采用 Weighted A*（即以 $f(n)=g(n)+\varepsilon_{\mathrm{LL}}\,h(n)$ 选择结点），则返回的低层解代价至多为 $\varepsilon_{\mathrm{LL}}$ 倍最优。该结论在 SIPP 图上成立，因为等待代价非负且边权满足三角不等式。
+\end{corollary}
+
+\begin{remark}[实现提示]
+一致性在代码层面意味着：SIPP 结点使用\emph{进入安全区间的最早可行时刻}作为 $g$ 值，边权为“最小转运时间 $+$ 必要等待”；$h$ 只从几何与控制上界导出，与动态占用无关，从而天然满足一致性与可采纳性。
+\end{remark}
+
+\bigskip
+\section*{题目 4（CBS 可满足性分裂）}
+\textbf{命题（可满足性分裂/Optimality-Preserving Split）.}
+设在当前 CBS 结点的联合路径集中，首次出现的冲突为
+\[
+\mathsf{conf}(i,j,\rho,[\tau_1,\tau_2]) ,
+\]
+表示车辆 $i$ 与 $j$ 在资源 $\rho$ 上于时间窗 $[\tau_1,\tau_2]$ 发生顶点/边（交换）冲突。
+令两个子结点的附加约束分别为
+\[
+\begin{cases}
+\mathcal{C}_L:\ \text{禁止 }i\text{ 在 } \rho \text{ 的 }[\tau_1,\tau_2]\text{ 占用},\\
+\mathcal{C}_R:\ \text{禁止 }j\text{ 在 } \rho \text{ 的 }[\tau_1,\tau_2]\text{ 占用}.
+\end{cases}
+\]
+则存在某个\emph{全局最优}（或在 ECBS 中，$w$-次优）无冲突解 $\Pi^\star$ 属于两子结点之一的可行域（即满足 $\mathcal{C}_L$ 或满足 $\mathcal{C}_R$）。
+
+\begin{proof}
+取代价最小的无冲突联合解 $\Pi^\star$（存在性由低层可达性与有限扩展性保证；若考虑 $w$-次优，取满足上界的最佳联合解）。由于 $\Pi^\star$ 无冲突，故在同一资源 $\rho$ 与时间窗 $[\tau_1,\tau_2]$ 上，不可能同时由 $i$ 与 $j$ 占用：
+\[
+\neg\Big(\ i\text{ 占用 }(\rho,[\tau_1,\tau_2])\ \wedge\ j\text{ 占用 }(\rho,[\tau_1,\tau_2])\ \Big).
+\]
+于是二者至少有一方\emph{不}在该窗占用 $\rho$。若 $i$ 不占用，则 $\Pi^\star$ 满足 $\mathcal{C}_L$；若 $j$ 不占用，则 $\Pi^\star$ 满足 $\mathcal{C}_R$。因此 $\Pi^\star$ 至少属于一个子结点的可行域。
+
+注意这里关键在于我们对首次冲突进行分裂：首次冲突之前两车均一致，$\Pi^\star$ 在此前段与当前联合解保持相容；而在 $[\tau_1,\tau_2]$ 的资源占用选择上，$\Pi^\star$ 必定选择“只让一方”占用（或二者均不占，此时同时满足两约束）。由此保证至少一个子分支保留 $\Pi^\star$ 的可行性与（次）优性。
+\end{proof}
+
+\begin{remark}[三类冲突的具体化]
+\begin{itemize}
+  \item \emph{顶点冲突}：$\rho$ 取网格顶点 $c$，时间窗可细化为两轨迹重叠的交集 $[\tau_1,\tau_2]$（半开处理端点，见题目 1 备注），两子约束分别禁止 $i$ 或 $j$ 在该窗进入 $c$；
+  \item \emph{边交换冲突}：$\rho$ 可取有向边 $(u\!\to\!v)$（或成对约束 $(u\!\to\!v)$ 与 $(v\!\to\!u)$ 的重叠窗），两子约束禁止对应车辆在该窗穿越该有向边；
+  \item \emph{复合资源冲突}：若碰撞核为圆盘/胶囊，可将“资源”定义为\emph{几何占用元}（如离散化的占用栅元或边元），分裂仍然按“禁止某车在该窗占用该元”表述，结论不变。
+\end{itemize}
+\end{remark}
+
+\begin{corollary}[CBS 完备性与 ECBS 有界次优的一步]
+若每次分裂均遵循上述可满足性分裂，并令低层在附加约束下返回\emph{可行}单车路径（或报告不可达），则 CBS 的高层搜索是完备的；若采用 ECBS(w) 且低层为 Weighted A*（通胀 $\varepsilon_{\mathrm{LL}}$），则当遇到无冲突结点且满足
+$\mathrm{UB}\le w\,\varepsilon_{\mathrm{LL}}\,\mathrm{LB}_{\min}$ 时返回，其联合解代价有界于 $w\,\varepsilon_{\mathrm{LL}}$ 倍全局最优。
+\end{corollary}
+
+\begin{remark}[实现上的细节健壮化]
+实际实现里，$[\tau_1,\tau_2]$ 常取为两车在 $\rho$ 上的\emph{重叠安全窗交集}；若端点相等，采用半开（如 $(\tau_1,\tau_2]$）或端点 $\pm\varepsilon$ 约束可消除零测度冲突。分裂生成的局部禁行窗由低层 SIPP 直接体现在 $\mathcal{S}(\rho)$ 的剪裁上，保证高低层一致。
+\end{remark}
+
+\bigskip
+\section*{小结}
+题目 2 证明了几何/朝向驱动的时间下界在 SIPP 框架下的可采纳性；题目 3 证明了这些下界的一致性，从而保证低层 A*（或 Weighted A*）的最优/次优性质；题目 4 给出 CBS 的可满足性分裂，确保在每次分裂后至少有一个子分支保留（次）优无冲突解。这三者共同构成 ECBS(w)@SIPP 的数学骨架：\emph{正确的可行性、可信的下界与一致启发式、以及完备的高层分裂策略}。
+
+
+\section*{背景与约定（承接题目 0–4）}
+默认沿用题目 0–4 的记号与假设：低层为基于 SIPP 的（加权）A*，代价为\emph{到达时间}；对每一资源 $\rho$，$[0,T]$ 内仅有有限个占用闭区间并 $\mathcal{O}(\rho)$，其安全时间区间族 $\mathcal{S}(\rho)$ 良定义且在 $[0,T]$ 内为有限并。低层通胀因子记作 $\varepsilon_{\mathrm{LL}}\ge 1$（若为精确 A* 则 $\varepsilon_{\mathrm{LL}}=1$）。高层使用 ECBS 的 OPEN/FOCAL 机制：令
+\[
+\LB(n)=\sum_i \LB_i(n),\qquad \UB(n)=\sum_i \UB_i(n),
+\]
+其中 $\LB_i(n)$ 是在结点 $n$ 的约束下车辆 $i$ 自起点到终点的可采纳下界（题目 2），$\UB_i(n)$ 是低层（加权）A* 返回的可行路径代价（存在则 $\UB_i(n)\le \varepsilon_{\mathrm{LL}}\cdot \OPT_i(n)$）。
+
+FOCAL 集定义为 $\{\,n\in\mathrm{OPEN}:\ \LB(n)\le w\cdot \LBmin\,\}$，其中 $\LBmin=\min\{\LB(m):m\in\mathrm{OPEN}\}$，$w\ge 1$。我们采用（与题目 0 一致的）\emph{显式接受准则}
+\[
+\boxed{\ \text{若 $n$ 无冲突且 }\UB(n)\ \le\ w\,\varepsilon_{\mathrm{LL}}\,\LBmin\ \text{则返回}\ } \tag{$\star$}
+\]
+并允许在 FOCAL 内按次序（如最小 $\UB$）选点展开。
+
+\bigskip
+\section*{题目 5（ECBS 的有界次优性全证明）}
+\begin{theorem}[ECBS$(w)$+$\varepsilon_{\mathrm{LL}}$ 之 $w\varepsilon_{\mathrm{LL}}$-近似]
+在上述假设下，若算法依据准则 $(\star)$ 返回某无冲突结点 $n^\ast$ 的联合解，则
+\[
+\UB(n^\ast)\ \le\ w\,\varepsilon_{\mathrm{LL}}\cdot \OPT,
+\]
+其中 $\OPT$ 为\emph{全局最优}（不加权、无通胀）联合解的代价。
+\end{theorem}
+
+\begin{proof}
+分三步：
+
+\emph{(i) $\LBmin$ 是全局最优解的下界。}
+考虑一条全局最优无冲突联合解 $\Pi^\star$ 及其在 CBS 树上的\emph{一致分支}：在首次冲突处，必存在含 $\Pi^\star$ 的那个子分支（题目 4 的可满足性分裂）。因此，CBS 树上始终存在某结点 $n$，其约束与 $\Pi^\star$ 相容。对该 $n$，按定义
+\[
+\LB(n)\ =\ \sum_i \LB_i(n)\ \le\ \sum_i \OPT_i(n)\ =\ \OPT(n)\ \le\ \OPT,
+\]
+其中第一不等式由 $\LB_i$ 的可采纳性（题目 2），等号处是因为在\emph{固定约束}下各车代价相加即得联合最优（约束已将互扰成对消解），最后不等式因额外约束只能使联合最优不低。故对任意时刻都有 $\LBmin\le \OPT$。
+
+\emph{(ii) 冲突自由结点的 $\UB$ 至多为 $\varepsilon_{\mathrm{LL}}$ 倍对应联合最优。}
+若 $n$ 无冲突，则其联合可行解为各车在 $n$ 的约束下的低层解之和，且每一项满足
+$\UB_i(n)\le \varepsilon_{\mathrm{LL}}\cdot \OPT_i(n)$（加权 A* 的标准性质）。于是
+\[
+\UB(n)\ =\ \sum_i \UB_i(n)\ \le\ \varepsilon_{\mathrm{LL}}\sum_i \OPT_i(n)\ =\ \varepsilon_{\mathrm{LL}}\cdot \OPT(n).
+\]
+
+\emph{(iii) 接受准则推出 $w\varepsilon_{\mathrm{LL}}$-近似。}
+对被接受的 $n^\ast$，由 $(\star)$ 与 (i) 得
+\[
+\UB(n^\ast)\ \le\ w\,\varepsilon_{\mathrm{LL}}\,\LBmin\ \le\ w\,\varepsilon_{\mathrm{LL}}\cdot \OPT.
+\]
+证毕。
+\end{proof}
+
+\begin{remark}[与经典 ECBS 的等价视角]
+经典 ECBS 以 $\LB$ 排序 OPEN、以 $w$-FOCAL 选结点，并在遇到\emph{第一个}无冲突结点时返回。若在 FOCAL 内按最小 $\UB$ 选点，则该“第一个无冲突结点”必满足 $\UB\le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$，与 $(\star)$ 等价。我们的表述将“\emph{何时返回}”写成可判定的不等式，便于实现与理论对齐。
+\end{remark}
+
+\begin{corollary}[最优性与次优性的统一]
+当 $w=1$ 且 $\varepsilon_{\mathrm{LL}}=1$ 时，算法返回\emph{全局最优}。当 $w>1$ 或 $\varepsilon_{\mathrm{LL}}>1$ 时，代价至多膨胀 $w\,\varepsilon_{\mathrm{LL}}$ 倍。
+\end{corollary}
+
+\bigskip
+\section*{题目 6（联合上下界的单调性、收敛与停止准则）}
+\begin{lemma}[单调性不变式]
+在整个高层搜索过程中，
+\[
+\LBmin\ \text{非减},\qquad \UB^\dagger\ \text{（当前最好已知联合可行解）非增。}
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{$\LBmin$ 非减：}每次从 OPEN 弹出最小 $\LB$ 的结点 $n$，其子结点只会附加约束，从而每车 $\LB_i$（在题目 2 的可采纳下界构造中）不减，故 $\LB(\text{child})\ge \LB(n)$。因此新一轮 OPEN 的最小 $\LB$ 不小于原值。
+
+\emph{$\UB^\dagger$ 非增：}当发现新的无冲突结点 $m$ 时，若其 $\UB(m) < \UB^\dagger$ 则更新；否则保持不变，故非增。
+\end{proof}
+
+\begin{proposition}[停止准则的等价刻画]
+以下三个条件等价，且任一成立即可以停止：
+\begin{enumerate}[label=(\alph*)]
+\item 存在无冲突结点 $n$ 使 $\UB(n)\le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$（准则 $(\star)$）；
+\item $\UB^\dagger \le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$（用当前最优可行解直接比较全局 $\LBmin$）；
+\item OPEN 中所有结点 $m$ 均满足 $\LB(m) \ge \UB^\dagger/(w\,\varepsilon_{\mathrm{LL}})$。
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a)$\Rightarrow$(b) 显然：取 $\UB^\dagger\le \UB(n)$。
+(b)$\Rightarrow$(c)：若存在 $m$ 使 $\LB(m)<\UB^\dagger/(w\varepsilon_{\mathrm{LL}})$，则 $\LBmin\le \LB(m)<\UB^\dagger/(w\varepsilon_{\mathrm{LL}})$，与 (b) 矛盾。
+(c)$\Rightarrow$(a)：若 (a) 不成立，则 OPEN 内所有无冲突结点 $n$ 都有 $\UB(n) > w\varepsilon_{\mathrm{LL}}\LBmin$，特别地也 $> w\varepsilon_{\mathrm{LL}}\cdot\LB(m)$ 对任意 $m$。对 $\UB^\dagger=\min\{\UB(n):n\text{ 无冲突}\}$，得 $\UB^\dagger> w\varepsilon_{\mathrm{LL}}\cdot\LB(m)$ 对任意 $m$，即 $\LB(m)<\UB^\dagger/(w\varepsilon_{\mathrm{LL}})$，与 (c) 矛盾。
+\end{proof}
+
+\begin{corollary}[任意时（anytime）收敛图景]
+随着搜索推进，由引理单调性知 $\LBmin$ 持续上升、$\UB^\dagger$ 持续下降；两者一旦满足 $\UB^\dagger \le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$ 即满足定理 5 的近似保证并可停止。继续搜索只可能进一步降低 $\UB^\dagger$。
+\end{corollary}
+
+\begin{remark}[实现提示（不依赖“第一个无冲突结点”）]
+工程上只需维护全局 $\LBmin$ 与当前 $\UB^\dagger$；每弹出/插入结点时更新 $\LBmin$，每发现无冲突解时用其 $\UB$ 改写 $\UB^\dagger$，并实时检测 (b) 条件。该写法比“遇到第一个无冲突结点即停”更稳健，且与理论完全等价。
+\end{remark}
+
+\bigskip
+\section*{题目 7（完备性与终止性：有限地平线下的 CBS@SIPP）}
+为避免连续时间导致的无限分支与等待，我们在实践与理论上采用\emph{有限地平线} $T<\infty$（例如由任务时限或场景时间窗给出），并沿用题目 0 的有限性设定：对任一资源 $\rho$，$[0,T]$ 内仅有有限个占用区间，故 $\mathcal{S}(\rho)\cap[0,T]$ 为有限并。
+
+\begin{definition}[低层图与高层冲突宇宙的有限性]
+\begin{itemize}
+\item 低层 SIPP 图在 $[0,T]$ 内的结点集 $\mathcal{V}_T$ 由“资源 $\rho$ 的某个安全区间条目及其\emph{最早可进入时刻}”所标识；由于每个 $\rho$ 的安全区间条目在 $[0,T]$ 内有限，且\emph{最早可进入时刻}唯一，故 $\lvert\mathcal{V}_T\rvert<\infty$。
+\item 高层冲突宇宙由\emph{潜在冲突元}集合 $\Xi_T$ 组成：它是所有车辆有可能占用的资源—时间窗对 $(\rho, J)$ 的\emph{有限}集合（每个 $J$ 为某两个单车可行路径在 $\rho$ 上的重叠窗的有限组合）。故 $\lvert\Xi_T\rvert<\infty$。
+\end{itemize}
+\end{definition}
+
+\begin{lemma}[分裂深度与分支有界]
+CBS 的每一次分裂都向某个 $(\rho,J)\in\Xi_T$ 施加“禁止单车在 $J$ 内占用 $\rho$”的布尔约束；同一 $(\rho,J)$ 至多对一对冲突车辆施加一次互斥约束，否则为冗余。于是 CBS 树的最大深度不超过 $\lvert\Xi_T\rvert$，分支因子至多为 $2$。
+\end{lemma}
+
+\begin{proof}
+每次分裂消除至少一个具体的潜在冲突元 $(\rho,J)$ 在“当前两车同时占用”的可能性；该元一经被某个子分支排除（对其中一车禁止）即不可能在该子树中再次作为\emph{首次冲突}出现。故深度受 $\Xi_T$ 有界，且每次仅二分。
+\end{proof}
+
+\begin{theorem}[完备性与终止性]
+在有限地平线 $T$、有限安全区间条目、以及低层若存在可行路径则\emph{一定返回}（允许通胀 $\varepsilon_{\mathrm{LL}}\ge1$）的条件下，CBS@SIPP 是\emph{完备}的：若存在联合无冲突解，其搜索必在有限步内发现并返回；若不存在，则 OPEN 终将为空并报告失败。算法总在有限步内终止。
+\end{theorem}
+
+\begin{proof}
+由定义与引理，低层图有限、冲突宇宙有限。高层每次展开要么找到无冲突结点（则根据 $\varepsilon_{\mathrm{LL}}$ 返回一条可行解），要么进行一次二分分裂并严格减少某子树中可作为首次冲突的元的数量。因此不可能无限分裂。另一方面，若存在联合可行解 $\Pi$，则题目 4 已证每次分裂至少有一个子分支保留与 $\Pi$ 相容，从而存在一条有限深的分支达到无冲突结点并被低层解出。若不存在联合可行解，则所有叶子最终均报告不可行，OPEN 为空，算法返回失败。故终止且完备。
+\end{proof}
+
+\begin{remark}[关于“等待”的有限性]
+SIPP 在每个安全区间内采用“\emph{最早可进入时刻}”的规范化，这将连续等待折叠为有限个候选入点；配合有限地平线，低层图自然有限。若需要无界地平线，可在工程上采用\emph{迭代加深的时间地平线} $T= T_0,2T_0,4T_0,\dots$，保持逐轮的完备性。
+\end{remark}
+
+\begin{corollary}[与次优性保证的并存]
+上题说明终止与完备与是否使用加权低层无关；与题目 5 合并可知：当返回时，若接受准则 $(\star)$ 满足，则同时拥有\emph{（次）优性保证}与\emph{完备性}（在 $T$ 内）。
+\end{corollary}
+
+\bigskip
+\section*{小结}
+题目 5 给出 ECBS$(w)$+$\varepsilon_{\mathrm{LL}}$ 的标准 $w\varepsilon_{\mathrm{LL}}$-近似保证，并以可判定的不等式形式重述“何时返回”；题目 6 证明了 $\LBmin$ 与 $\UB^\dagger$ 的单调性，并给出三个互相等价的停止准则，刻画了算法的 anytime 收敛过程；题目 7 在有限地平线下证明了 CBS@SIPP 的完备性与终止性，为工程实现提供清晰的边界条件与扩展到无界时间轴的思路（迭代加深）。
+
+\section*{背景与约定（承接题目 0–7）}
+沿用先前记号：环境障碍集 $O\subset\R^2$ 为闭集；网格分辨率 $r>0$，网格单元（闭）方块记为 $Q(c)$，$c\in\Z^2$；单车碰撞核为圆盘 $B_R=\{x\in\R^2:\|x\|\le R\}$ 或\emph{胶囊} $\mathrm{Cap}([a,b],R)=(\,[a,b]\,\oplus B_R)$。Minkowski 和 $\oplus$ 与差 $\ominus$ 按常规定义。时间以步长 $\Delta t>0$ 离散用于参数化（但 SIPP 允许连续等待）。对两车 $i,j$ 的\emph{相对碰撞核}为半径 $R_{ij}=R_i+R_j$ 的圆盘。
+
+\bigskip
+\section*{题目 8（碰撞核从圆到胶囊的等价离散化）}
+
+\subsection*{问题表述}
+工程上常用“中心曲线 $+$ 圆核”离散为“网格资源（顶点/边）占用”，并对静态障碍做栅格膨胀；而连续几何上，车辆的真实占用是\emph{胶囊}（线段扫掠的 Minkowski 和）。本题证明二者在合理条件下的\emph{等价（保守）性}。
+
+\begin{definition}[栅格膨胀与邻域半径]
+设 Chebyshev 范数 $\|x\|_\infty=\max(|x_1|,|x_2|)$。令
+$m(R):=\left\lceil\tfrac{R}{r}\right\rceil$，并定义对栅格障碍集合 $\mathcal{B}\subset\Z^2$ 的 $m$-邻域
+\[
+\mathcal{B}^{\oplus m}=\{\,c\in\Z^2:\ \exists b\in\mathcal{B},\ \|c-b\|_\infty\le m\,\}.
+\]
+空间上相应的\emph{凸并}为 $\bigcup_{c\in\mathcal{B}^{\oplus m}} Q(c)$。
+\end{definition}
+
+\begin{lemma}[栅格膨胀的几何界]\label{lem:grid-inflate}
+设 $O$ 的栅格近似为 $\bigcup_{b\in\mathcal{B}} Q(b)$。则对任意 $R\ge 0$ 有
+\[
+\Big(\bigcup_{b\in\mathcal{B}} Q(b)\Big)\ \oplus\ B_R\ \subseteq\ \bigcup_{c\in\mathcal{B}^{\oplus m(R)}} Q(c).
+\]
+即对障碍做 Chebyshev 邻域 $m(R)$ 的栅格膨胀是对 Minkowski 膨胀 $B_R$ 的保守外近似。
+\end{lemma}
+
+\begin{proof}
+对任一点 $x\in Q(b)\oplus B_R$，存在 $u\in Q(b)$ 与 $v\in B_R$ 使 $x=u+v$。取包含 $x$ 的栅元 $Q(c)$：有 $\|c-b\|_\infty\le \|x-u\|_\infty/r \le \|v\|_\infty/r \le \|v\|_2/r\le R/r$，故 $c\in\mathcal{B}^{\oplus m(R)}$。
+\end{proof}
+
+\begin{lemma}[离散中心线覆盖连续线段]\label{lem:cover}
+考虑 8 邻接栅格路径 $c_0,c_1,\dots,c_K$，满足\emph{无对角切角}规则：若 $c_{k+1}-c_k=(\pm1,\pm1)$，则 $c_k+(\pm1,0)$ 与 $c_k+(0,\pm1)$ 皆非障碍。则每一步的中心连线段
+$[p_k,p_{k+1}]$（$p_k$ 为 $Q(c_k)$ 中心）包含于 $Q(c_k)\cup Q(c_{k+1})\cup Q(c_k+(\pm1,0))\cup Q(c_k+(0,\pm1))$ 的凸并。
+\end{lemma}
+
+\begin{proof}
+轴向移动显然；对对角移动，由“无切角”可知两个相邻轴向单元均为空，自然四方块的凸并覆盖对角线段。
+\end{proof}
+
+\begin{theorem}[圆$\Rightarrow$胶囊的保守安全性]\label{thm:cap-safe}
+设离散路径 $c_0,\dots,c_K$ 满足引理 \ref{lem:cover}，且对静态障碍使用
+$\mathcal{B}^{\oplus m(R)}$ 的栅格膨胀，保证所有经过单元均\emph{非障碍}。
+则以直线插值的连续中心曲线 $\gamma$ 的扫掠胶囊 $\bigcup_k \mathrm{Cap}([p_k,p_{k+1}],R)$
+完全避开\emph{原始}障碍 $O$。
+\end{theorem}
+
+\begin{proof}
+由引理 \ref{lem:cover}，每段线段 $[p_k,p_{k+1}]$ 包含于有限个空单元的凸并 $S_k$ 中。
+对任一段的胶囊 $\mathrm{Cap}([p_k,p_{k+1}],R)=[p_k,p_{k+1}]\oplus B_R \subseteq S_k\oplus B_R$。
+若 $S_k$ 中所有栅元均不属于 $\mathcal{B}^{\oplus m(R)}$，则由引理 \ref{lem:grid-inflate}，
+$S_k\oplus B_R$ 与 $O$ 不相交。对所有 $k$ 求并即得命题。
+\end{proof}
+
+\begin{theorem}[动态对车：离散分离$\Rightarrow$连续分离]\label{thm:pair}
+设两车的离散中心路径分别为 $c^i_k,c^j_\ell$，速度界满足 $v_{\max}\Delta t\le r$（每步至多跨一栅元）。
+令 $m_{ij}=\left\lceil\tfrac{R_i+R_j}{r}\right\rceil$。若对所有离散时刻 $t$，有
+\[
+\| c^i(t)-c^j(t)\|_\infty \ \ge\ m_{ij}+1,
+\]
+且每个对角步均满足无切角规则，并对两车同步线性插值，则连续中心曲线 $\gamma_i,\gamma_j$ 的相对距离在所有时间上皆满足
+$\|\gamma_i(\tau)-\gamma_j(\tau)\|_2>R_i+R_j$，即无碰撞。
+\end{theorem}
+
+\begin{proof}
+由 $v_{\max}\Delta t\le r$，插值期间两中心点各自至多在其当前单元与相邻单元的凸并内移动。Chebyshev 分离 $\ge m_{ij}+1$ 等价于两车占用的“$m_{ij}$ 邻域”单元族不相交。故任意时刻两中心所在的（各自）四方块凸并在 Chebyshev 意义下至少相隔一个单元；转为欧氏距离下得 $\|\cdot\|_2>(m_{ij})r\ge R_i+R_j$。
+\end{proof}
+
+\begin{remark}[工程准则]
+(1) 采用\emph{对角禁角}或\emph{无切角}规则；(2) 设定 $v_{\max}\Delta t\le r$；
+(3) 静态障碍以 $m(R)$ 邻域膨胀；(4) 动态对车以 $m_{ij}$ 邻域的资源互斥（在 SIPP 中体现为对相邻/扩展资源的禁行窗）。据此即可把“圆核中心-资源占用”的离散实现提升为“胶囊核”的连续安全保证。
+\end{remark}
+
+\bigskip
+\section*{题目 9（QP 轨迹化：不增碰撞与不降代价的充分条件）}
+
+\subsection*{问题表述}
+离散中心路径常需用二次规划（QP）做几何—速度—加速度平滑。我们给出一组\emph{可验证的}线性/凸约束，使得 QP 输出：
+(i) 不引入新的静态/动态碰撞（\emph{不增碰撞}）；(ii) 相对“低层时间代价”（到达时刻）
+\emph{不降低}（\emph{不降代价}），从而保守保持 ECBS 的上界与接受准则。
+
+\begin{definition}[参考序列与走廊]
+给定低层参考离散轨迹 $\{\bar p_k,\bar t_k\}_{k=0}^K$（按题目 8 的构造无碰撞）。
+定义\emph{凸安全走廊} $\mathcal{T}_k\subset\R^2$，满足：
+$\bar p_k\in\mathcal{T}_k$ 且 $\mathcal{T}_k\subset \R^2\setminus (O\oplus B_R)$；
+对每个 $k$ 与每个他车 $j$，存在凸集 $\mathcal{T}^{(ij)}_k\subset\R^2$ 使
+$\bar p_k-\bar q^{(j)}_k\in \mathcal{T}^{(ij)}_k\subset \R^2\setminus B_{R_i+R_j}$。
+\end{definition}
+
+\begin{definition}[QP 轨迹化（时间一致）]\label{def:QP}
+求解
+\[
+\min_{\{p_k\}_{k=0}^K}\ \ J=\sum_{k=1}^{K-1}\alpha\|p_{k+1}-2p_k+p_{k-1}\|_2^2\ +\ \beta\|p_k-\bar p_k\|_2^2
+\]
+\[
+\text{s.t. }\ p_k\in\mathcal{T}_k,\quad
+p_k-\bar q^{(j)}_k\in \mathcal{T}^{(ij)}_k\ \ (\forall j),\quad
+\|p_{k+1}-p_k\|_2\le v_{\max}\Delta t,\quad
+p_0=\bar p_0,\ p_K=\bar p_K,\ t_k=\bar t_k.
+\]
+\end{definition}
+
+\begin{theorem}[不增碰撞]\label{thm:qp-safe}
+若参考离散轨迹无碰撞，且走廊满足上述包含关系，则定义 \ref{def:QP} 的可行域非空（至少包含参考 $\bar p_k$），且任一可行解 $p_k$ 的\emph{线性插值}轨迹对静态障碍与任意他车均无碰撞。
+\end{theorem}
+
+\begin{proof}
+可行性：$\bar p_k\in\mathcal{T}_k$ 且 $\bar p_k-\bar q^{(j)}_k\in\mathcal{T}^{(ij)}_k$，速度界亦由低层构造满足，故参考解可行。
+
+静态安全：$p_k\in\mathcal{T}_k\subset \R^2\setminus(O\oplus B_R)$，且 $\mathcal{T}_k$ 凸，故线性插值段
+$[p_k,p_{k+1}]\subset \conv(\mathcal{T}_k\cup\mathcal{T}_{k+1})\subset \R^2\setminus(O\oplus B_R)$。
+
+动态安全：对任意他车 $j$，由 $p_k-\bar q^{(j)}_k\in \mathcal{T}^{(ij)}_k\subset \R^2\setminus B_{R_i+R_j}$ 且凸性，得
+$[p_k,p_{k+1}]-[\bar q^{(j)}_k,\bar q^{(j)}_{k+1}]\subset \R^2\setminus B_{R_i+R_j}$，
+其中他车沿参考（已由高层确保互斥）插值运动。故在每个采样间隔内两车欧氏距离 $>R_i+R_j$。
+\end{proof}
+
+\begin{theorem}[不降代价（时间代价保持）]\label{thm:qp-not-less}
+若将时间参数固定为 $t_k=\bar t_k$，则 QP 输出轨迹的到达时刻 $t_K$ 等于参考 $\bar t_K$，即\emph{不降低}时间代价；进而 ECBS 的联合上界可继续取低层原值（或取 $\max\{\text{原值},\text{QP值}\}$ 保守无害）。
+\end{theorem}
+
+\begin{proof}
+时间由约束固定，故到达时刻恒等；“不降低”成立。上界的记录若继续使用低层值（更大或相等）则满足题目 5 的接受准则不变。
+\end{proof}
+
+\begin{remark}[若允许时间自由]
+若希望 QP 同时优化时间，可改为附加 $\lambda\sum_k (t_{k+1}-t_k)$ 并约束 $t_K\ge\bar t_K$；
+此时仍有“\emph{不降代价}”且可能\emph{增大}，保持保守性。若允许 $t_K\le\bar t_K$（提早到达），则建议\emph{仍以低层时间}作为 ECBS 上界参与判定；该做法不影响题目 5 的保证。
+\end{remark}
+
+\begin{corollary}[最优性与平滑性的兼得]
+在定理 \ref{thm:qp-safe}–\ref{thm:qp-not-less} 条件下，QP 最优解 $p^\star_k$ 相比参考 $\bar p_k$ 具有不更差的平滑度（$J$ 不增）且不增碰撞、不降时间代价；从而可作为\emph{可视化/执行轨迹}替换低层折线，而不破坏 ECBS 的数学保证。
+\end{corollary}
+
+\bigskip
+\section*{题目 10（“可撤销结构先验/代价整形”对可达性与次优界的保持）}
+
+\subsection*{问题表述}
+工程中常在低层与高层引入\emph{可撤销的结构先验}（如潜势排序、右侧通行偏好、道路优先级等）以加速搜索，但不希望破坏完备性与 $w\varepsilon_{\mathrm{LL}}$ 次优界。本题形式化其\emph{安全使用准则}并给出证明。
+
+\begin{definition}[安全的先验注入]
+\begin{itemize}
+\item \textbf{低层}：Weighted A* 的主键仍为 $f=g+\varepsilon_{\mathrm{LL}}h$；允许次键
+$\phi_{\mathrm{LL}}(n)$ 作\emph{并列}排序（如字典序），但\emph{不}改变 $g,h$ 的计算与可达性。
+\item \textbf{高层}：FOCAL 的成员条件保持 $\LB(n)\le w\,\LBmin$；在 FOCAL 内用次键
+$\phi_{\mathrm{HL}}(n)$（如“更少交叉口”“更一致流向”等）选点，\emph{不}改变 $\LB$、约束与接受准则。
+\end{itemize}
+\end{definition}
+
+\begin{theorem}[低层保证不变]\label{thm:ll-safe}
+在低层，任何仅作\emph{次序打破}的先验 $\phi_{\mathrm{LL}}$ 都不改变 Weighted A* 的
+$\varepsilon_{\mathrm{LL}}$-次优保证与完备性。
+\end{theorem}
+
+\begin{proof}
+Weighted A* 的理论只依赖于以 $f=g+\varepsilon h$ 的非减次序弹出结点以及停止准则“首次到达目标时 $g\le\varepsilon\,\OPT$”的标准推导；对 $f$ 相等的结点如何打破平手不影响这两点。因此先验仅作为次键不会改变解的保证。
+\end{proof}
+
+\begin{theorem}[高层保证不变]\label{thm:hl-safe}
+在高层，若 FOCAL 成员条件保持 $\LB\le w\LBmin$，且接受准则仍为
+$\UB\le w\,\varepsilon_{\mathrm{LL}}\,\LBmin$，则任何仅在 FOCAL 内改变展开顺序的先验
+$\phi_{\mathrm{HL}}$ 都不改变完备性与 $w\varepsilon_{\mathrm{LL}}$ 次优界。
+\end{theorem}
+
+\begin{proof}
+题目 5 的有界次优性只用到了（i）$\LBmin\le\OPT$；（ii）无冲突结点的 $\UB\le \varepsilon_{\mathrm{LL}}\OPT(n)$；（iii）接受准则的不等式。FOCAL 内的具体\emph{谁先展开}只影响搜索代价，不影响何时存在满足不等式的结点。完备性基于题目 7 的有限分裂与可满足性分裂（题目 4），同样与 FOCAL 内部顺序无关。
+\end{proof}
+
+\begin{proposition}[“整形但不改键”的一般充分条件]\label{prop:shape}
+设有变换 $\psi$ 作用于评分但满足：
+(1) OPEN 插入/弹出时用于\emph{成员判定}与\emph{接受判定}的关键量（低层的 $f$，高层的 $\LB$ 与判定式）不受 $\psi$ 影响；
+(2) $\psi$ 不改变低层/高层的可行域（约束不变）。
+则解集、完备性与 $w\varepsilon_{\mathrm{LL}}$ 界与原算法一致。
+\end{proposition}
+
+\begin{proof}
+由定义直接推出：所有关于最优性与终止性的论证均仅依赖关键量与可行域。$\psi$ 只改变探索顺序，不改变判定集合与可行集合。
+\end{proof}
+
+\begin{remark}[反例与警示]
+若将“潜势”\emph{加到} $g$ 或 $h$ 并用于计算 $f=g+\varepsilon h$，或改变 $\LB$ 的定义，则可能破坏可采纳性/一致性与 $w\varepsilon_{\mathrm{LL}}$ 界——这超出了“可撤销先验”的范畴，应谨慎。
+\end{remark}
+
+\bigskip
+\section*{小结}
+题目 8 用 Minkowski 几何与栅格邻域证明了“圆核中心-资源占用”的离散实现对“胶囊核”是保守安全的，并给出动态对车的离散$\Rightarrow$连续分离条件；题目 9 给出 QP 轨迹化的\emph{可验证}凸约束，使其不增碰撞且不降（或保持）时间代价，从而不破坏 ECBS 接受准则；题目 10 形式化“可撤销结构先验”的安全使用边界，证明在\emph{不改关键键值}的前提下，完备性与 $w\varepsilon_{\mathrm{LL}}$ 次优界保持不变。
+
+\section*{背景与约定（承接题目 0–10）}
+单车几何中心轨迹 $p:[0,T]\to\R^2$。速度/加速度有界：$\norm{\dot p(t)}\le v_{\max}$，$\norm{\ddot p(t)}\le a_{\max}$（几乎处处）。曲率界：在 $\dot p(t)\neq 0$ 时，曲率 $\kappa(t)=\frac{\norm{\dot p(t)\times \ddot p(t)}}{\norm{\dot p(t)}^3}$，设 $\kappa(t)\le \kappa_{\max}$。碰撞核为圆盘 $B_R$ 或胶囊 $\mathrm{Cap}([x,y],R)=( [x,y]\oplus B_R )$。两车 $i,j$ 的相对半径 $R_{ij}=R_i+R_j$。记相对轨迹 $r_{ij}(t)=p_i(t)-p_j(t)$，相对速度界 $L_{ij}\ge \sup_t \norm{\dot r_{ij}(t)}\le v_i^{\max}+v_j^{\max}$。
+
+\bigskip
+\section*{题目 11（时间一致重采样的稳定性与误差界）}
+
+\subsection*{问题表述}
+给定任意\emph{连续时间}可行轨迹 $p(t)$（来自低层 SIPP 解或 QP 平滑），现要在\emph{统一的时间网格} $\tau_m=m\Delta\,(m=0,1,\dots,M)$ 上重采样并采用分段线性插值
+\[
+p_\Delta(t):=\text{PL}\big(\{(\tau_m,\,p(\tau_m))\}_{m=0}^M\big),
+\]
+以便所有车辆共享同一时间刻度（用于执行/可视化/日志）。需证明：在合适的 $\Delta$ 下，$p_\Delta$ 与 $p$ 距离有界，且保留对静态与动态的安全性。
+
+\begin{lemma}[弦矢误差（几何上界）]\label{lem:sagitta}
+设在任一区间 $[\tau_m,\tau_{m+1}]$，轨迹 $p$ 的弧长 $s\le v_{\max}\Delta$，曲率上界 $\kappa\le\kappa_{\max}$。
+则对所有 $t\in[\tau_m,\tau_{m+1}]$，
+\[
+\|p(t)-p_\Delta(t)\|\ \le\ \frac{\kappa_{\max}\, s^2}{8}\ \le\ \frac{\kappa_{\max}\,v_{\max}^2\,\Delta^2}{8}\ :=:\ \varepsilon_{\text{geom}}(\Delta).
+\]
+\end{lemma}
+
+\begin{proof}
+圆弧的弦高（sagitta）上界为 $\kappa\, s^2/8$；对一般曲线用曲率上界逼近可得保守界（标准微分几何结论）。代入 $s\le v_{\max}\Delta$ 即得。
+\end{proof}
+
+\begin{lemma}[速度一致性与时间守恒]\label{lem:speed}
+若采用分段线性插值，且端点间距离满足 $\|p(\tau_{m+1})-p(\tau_m)\|\le v_{\max}\Delta$，则 $p_\Delta$ 在该段的瞬时速度常数且不超过 $v_{\max}$；整体到达时刻保持 $T_\Delta=T$（时间一致）。
+\end{lemma}
+
+\begin{proof}
+线性插值段速度为 $\|p(\tau_{m+1})-p(\tau_m)\|/\Delta\le v_{\max}$；时间参数未改动，故 $T_\Delta=T$。
+\end{proof}
+
+\begin{theorem}[静态安全保持]\label{thm:static}
+设原轨迹对静态障碍 $O$ 有最小\emph{核距}裕度
+\[
+\delta_{\text{stat}}\ :=\ \inf_{t\in[0,T]}\ \mathrm{dist}\big(p(t),\,O\oplus B_R\big)\ >\ 0.
+\]
+若选择
+\[
+\boxed{\ \Delta\ \le\ \sqrt{\frac{8\,\delta_{\text{stat}}}{\kappa_{\max}\,v_{\max}^2}}\ },
+\]
+则重采样轨迹 $p_\Delta(t)$ 仍满足 $p_\Delta(t)\notin O\oplus B_R$，即对静态障碍安全。
+\end{theorem}
+
+\begin{proof}
+由引理 \ref{lem:sagitta}，$\|p(t)-p_\Delta(t)\|\le \varepsilon_{\text{geom}}(\Delta)$。若令 $\varepsilon_{\text{geom}}(\Delta)\le \delta_{\text{stat}}$，则 $p_\Delta$ 始终处在 $p(t)$ 的开球内，且该开球不与 $O\oplus B_R$ 相交，故安全。
+\end{proof}
+
+\begin{lemma}[相对几何误差]\label{lem:rel}
+两车重采样误差分别界于 $\varepsilon_i(\Delta),\varepsilon_j(\Delta)$（可取上界为引理 \ref{lem:sagitta} 的 $\varepsilon_{\text{geom}}$）。
+则任意时刻相对位置误差
+\[
+\|\,r_{ij}(t)-r^\Delta_{ij}(t)\,\| \ \le\ \varepsilon_i(\Delta)+\varepsilon_j(\Delta)\ :=:\ \varepsilon_{ij}(\Delta).
+\]
+\end{lemma}
+
+\begin{proof}
+三角不等式直接给出。
+\end{proof}
+
+\begin{theorem}[动态安全保持]\label{thm:dynamic}
+设原轨迹族的最小\emph{相对核距}裕度
+\[
+\delta_{\min}\ :=\ \inf_{t\in[0,T]}\ \Big(\, \|r_{ij}(t)\|-R_{ij}\,\Big)\ >\ 0 \quad \text{对任意对 $(i,j)$}.
+\]
+若选择 $\Delta$ 使
+\[
+\boxed{\ \varepsilon_i(\Delta)+\varepsilon_j(\Delta)\ \le\ \delta_{\min}\quad \forall\,i<j\ },
+\]
+则所有重采样后轨迹对均保持 $\|r^\Delta_{ij}(t)\|>R_{ij}$，即\emph{动态无碰撞}保持。
+\end{theorem}
+
+\begin{proof}
+由引理 \ref{lem:rel}，$\|r^\Delta_{ij}\|\ge \|r_{ij}\|-\varepsilon_{ij}(\Delta)\ge R_{ij}+\delta_{\min}-\varepsilon_{ij}(\Delta)\ge R_{ij}$。
+\end{proof}
+
+\begin{remark}[保守且可计算的步长选择]
+将引理 \ref{lem:sagitta} 的统一上界代入，足以取
+\[
+\Delta\ \le\ \min\!\left\{\sqrt{\frac{8\,\delta_{\text{stat}}}{\kappa_{\max}v_{\max}^2}},\ \min_{i<j}\sqrt{\frac{8\,\delta_{\min}^{(ij)}}{(\kappa_{\max}^{(i)}(v_i^{\max})^2+\kappa_{\max}^{(j)}(v_j^{\max})^2)}}\right\},
+\]
+其中 $\delta_{\min}^{(ij)}$ 是对对 $(i,j)$ 的相对裕度下界。
+\end{remark}
+
+\begin{proposition}[向后对齐（round-up）保持 SIPP 可行性]
+若出于同步需要将各车在资源 $\rho$ 的进入时刻向上取整到最近的网格点 $\tilde t\ge t$（偏移至多 $\Delta$），则低层 SIPP 的安全区间约束不变或放宽（进入更晚），从而\emph{不会}破坏可行性；多车相对而言，统一向后对齐只延迟占用，亦不增加冲突风险。
+\end{proposition}
+
+\begin{proof}
+SIPP 的占用冲突由\emph{重叠}导致；统一向后平移不产生新的区间重叠，且可能消除边界接触。
+\end{proof}
+
+\bigskip
+\section*{题目 12（多核融合：圆核粗判 + 胶囊精判的两层完备性）}
+
+\subsection*{问题表述}
+为高速碰撞检测，采用“两层检测”：
+\begin{itemize}
+\item \textbf{粗判层（圆核+采样）}：以\emph{统一步长} $\Delta$ 在 $t_k=k\Delta$ 处检测
+$\|p_i(t_k)-p_j(t_k)\|\le R_{ij}+\eta_{ij}$ 是否成立（对静态障碍，将 $\mathrm{dist}(p_i(t_k),O)\le R_i+\eta_i$ 作为触发），若触发则判定“可疑”；
+\item \textbf{精判层（胶囊连续检测）}：对每个可疑区间 $[t_k,t_{k+1}]$，用\emph{连续时间}的胶囊—胶囊/胶囊—障碍相交测试进行\emph{确证}（或排除）。
+\end{itemize}
+目标：给出 $\eta$ 与 $\Delta$ 的足够条件，使整体\emph{无漏检（完备）且无误报（正确）}，相对于真实\emph{连续时间胶囊}模型。
+
+\begin{definition}[距离函数与 Lipschitz 常数]
+两车 $(i,j)$ 的\emph{核距函数}
+\[
+d_{ij}(t)\ :=\ \|p_i(t)-p_j(t)\| - R_{ij}.
+\]
+对静态障碍用 $d_{iO}(t):=\mathrm{dist}(p_i(t),O)-R_i$。
+若 $\norm{\dot r_{ij}(t)}\le L_{ij}$，则 $d_{ij}$ 是 $L_{ij}$-Lipschitz：
+$|d_{ij}(t)-d_{ij}(s)|\le L_{ij}|t-s|$。静态情形 $L_{iO}\le v_i^{\max}$。
+\end{definition}
+
+\begin{lemma}[采样阈值保证触发]\label{lem:trigger}
+若存在某 $\tau\in[t_k,t_{k+1}]$ 使 $d_{ij}(\tau)\le 0$（真实发生连续碰撞），则
+\[
+\min\{\,d_{ij}(t_k),\ d_{ij}(t_{k+1})\,\}\ \le\ \frac{L_{ij}\,\Delta}{2}.
+\]
+\end{lemma}
+
+\begin{proof}
+由 Lipschitz 性，$d_{ij}$ 在区间内的振幅至多 $L_{ij}\Delta$；若中间取到 $\le 0$，则至少有一个端点 $\le L_{ij}\Delta/2$（反证或中值论证均可）。
+\end{proof}
+
+\begin{theorem}[两层\emph{完备性}（无漏检）]\label{thm:complete}
+选择粗判阈值
+\[
+\boxed{\ \eta_{ij}\ \ge\ \frac{L_{ij}\,\Delta}{2}\quad(\text{静态： }\eta_i\ge \tfrac{v_i^{\max}\Delta}{2})\ }.
+\]
+则一旦真实连续时间下发生胶囊碰撞，粗判层必在某个采样端点触发“可疑”，从而进入精判层；精判层对该区间做连续相交测试，最终报告“碰撞”。整体无漏检。
+\end{theorem}
+
+\begin{proof}
+由引理 \ref{lem:trigger}，取阈值如上，则端点必满足
+$d_{ij}(t_k)\le \eta_{ij}$ 或 $d_{ij}(t_{k+1})\le \eta_{ij}$，因而粗判层触发。精判层在 $[t_k,t_{k+1}]$ 内进行\emph{连续}测试（见下定理），若确实发生相交，则必确证之。
+\end{proof}
+
+\begin{lemma}[分段线性—常速段上的精确最短距]\label{lem:quad}
+若在 $[t_k,t_{k+1}]$ 内 $p_i$ 与 $p_j$ 分别作线性插值（常速），则
+$r_{ij}(t)=a+bt$，$d_{ij}(t)=\|a+bt\|-R_{ij}$ 的极小值在闭区间端点或处于 $t^\star=-\frac{a\cdot b}{\|b\|^2}$。据此可在 $\mathcal{O}(1)$ 时间内判定是否存在 $t\in[t_k,t_{k+1}]$ 使 $d_{ij}(t)\le 0$。
+\end{lemma}
+
+\begin{proof}
+最小化 $\|a+bt\|^2$ 是一元二次函数的凸最小化，标准结论。
+\end{proof}
+
+\begin{theorem}[精判层\emph{正确性}（无误报）]\label{thm:sound}
+对每个被粗判标记的区间，若精判层按引理 \ref{lem:quad}（或其对“线段—障碍胶囊”的类比推广）进行\emph{连续时间}相交测试，则“报告碰撞” $\Leftrightarrow$ “真实胶囊相交”。因此两层合成后无误报。
+\end{theorem}
+
+\begin{proof}
+线性—常速段上的最短距解析式给出\emph{精确}的区间内最小值；判定阈值 $R_{ij}$ 恰是胶囊相交条件。静态障碍情形同理（线段—凸体或线段—栅格膨胀体最短距解析/半解析）。
+\end{proof}
+
+\begin{corollary}[两层算法的“正确+完备”]\label{cor:two-stage}
+在定理 \ref{thm:complete} 的阈值—步长条件下，粗判层保证召回（无漏检）；精判层保证精确（无误报）。整体相对于\emph{连续时间胶囊}模型“正确且完备”。
+\end{corollary}
+
+\begin{remark}[与题目 8 的一致性]
+题目 8 已给出从“离散中心+圆核”到“连续胶囊”的保守安全性；本题进一步在\emph{动态对车/对障碍}上，给出基于 Lipschitz 与步长—阈值配对的\emph{采样理论}，确保粗判触发；精判用解析最短距完成“连续确证”。二者合并，即工程常用的“圆粗判+胶囊精判”具备数学完备性。
+\end{remark}
+
+\begin{proposition}[步长—阈值自适应策略（实现建议）]
+给定速度上界与相对速度上界，取
+\[
+\Delta\ \le\ \min\!\left\{ \Delta_{\text{geom}},\ \min_{i<j}\frac{2\,\eta_{ij}}{L_{ij}},\ \min_i \frac{2\,\eta_i}{v_i^{\max}} \right\},
+\quad
+\Delta_{\text{geom}}:=\sqrt{\frac{8\,\delta_{\text{stat}}}{\kappa_{\max}v_{\max}^2}},
+\]
+即可同时满足题目 11 的重采样安全与本题的粗判完备性。$\eta$ 可取为“可容忍的早触发缓冲”，典型为若干像素/栅元长度。
+\end{proposition}
+
+\bigskip
+\section*{小结}
+题目 11 以弦矢误差给出\emph{时间一致重采样}的可计算步长上界，证明在静态与动态上都可保持安全与时间代价一致；题目 12 以相对距离的 Lipschitz 性给出“圆核粗判”的触发阈值条件，并用区间内解析最短距证明“胶囊精判”的正确性，进而得到两层算法相对于\emph{连续时间胶囊}的“正确+完备”保证。两题与题目 8–10 一起，形成从\emph{离散—连续、粗—精、重采样—执行}的闭环数学保障。
+
+\end{document}

@@ -1,0 +1,217 @@
+% !TEX program = xelatex
+\documentclass[12pt]{ctexart}
+
+% ---------- Packages ----------
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{enumitem}
+\setlist{nosep}
+
+% ---------- Theorem Styles ----------
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{remark}[theorem]{备注}
+\newtheorem{corollary}[theorem]{推论}
+
+% ---------- Macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\LB}{\mathrm{LB}}
+\newcommand{\UB}{\mathrm{UB}}
+\newcommand{\LBmin}{\mathrm{LB}_{\min}}
+\DeclareMathOperator{\argmin}{arg\,min}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+
+\title{非结构化路口多车轨迹规划：题目 11–12 证明}
+\author{（内部草案）}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{背景与约定（承接题目 0–10）}
+单车几何中心轨迹 $p:[0,T]\to\R^2$。速度/加速度有界：$\norm{\dot p(t)}\le v_{\max}$，$\norm{\ddot p(t)}\le a_{\max}$（几乎处处）。曲率界：在 $\dot p(t)\neq 0$ 时，曲率 $\kappa(t)=\frac{\norm{\dot p(t)\times \ddot p(t)}}{\norm{\dot p(t)}^3}$，设 $\kappa(t)\le \kappa_{\max}$。碰撞核为圆盘 $B_R$ 或胶囊 $\mathrm{Cap}([x,y],R)=( [x,y]\oplus B_R )$。两车 $i,j$ 的相对半径 $R_{ij}=R_i+R_j$。记相对轨迹 $r_{ij}(t)=p_i(t)-p_j(t)$，相对速度界 $L_{ij}\ge \sup_t \norm{\dot r_{ij}(t)}\le v_i^{\max}+v_j^{\max}$。
+
+\bigskip
+\section*{题目 11（时间一致重采样的稳定性与误差界）}
+
+\subsection*{问题表述}
+给定任意\emph{连续时间}可行轨迹 $p(t)$（来自低层 SIPP 解或 QP 平滑），现要在\emph{统一的时间网格} $\tau_m=m\Delta\,(m=0,1,\dots,M)$ 上重采样并采用分段线性插值
+\[
+p_\Delta(t):=\text{PL}\big(\{(\tau_m,\,p(\tau_m))\}_{m=0}^M\big),
+\]
+以便所有车辆共享同一时间刻度（用于执行/可视化/日志）。需证明：在合适的 $\Delta$ 下，$p_\Delta$ 与 $p$ 距离有界，且保留对静态与动态的安全性。
+
+\begin{lemma}[弦矢误差（几何上界）]\label{lem:sagitta}
+设在任一区间 $[\tau_m,\tau_{m+1}]$，轨迹 $p$ 的弧长 $s\le v_{\max}\Delta$，曲率上界 $\kappa\le\kappa_{\max}$。
+则对所有 $t\in[\tau_m,\tau_{m+1}]$，
+\[
+\|p(t)-p_\Delta(t)\|\ \le\ \frac{\kappa_{\max}\, s^2}{8}\ \le\ \frac{\kappa_{\max}\,v_{\max}^2\,\Delta^2}{8}\ :=:\ \varepsilon_{\text{geom}}(\Delta).
+\]
+\end{lemma}
+
+\begin{proof}
+圆弧的弦高（sagitta）上界为 $\kappa\, s^2/8$；对一般曲线用曲率上界逼近可得保守界（标准微分几何结论）。代入 $s\le v_{\max}\Delta$ 即得。
+\end{proof}
+
+\begin{lemma}[速度一致性与时间守恒]\label{lem:speed}
+若采用分段线性插值，且端点间距离满足 $\|p(\tau_{m+1})-p(\tau_m)\|\le v_{\max}\Delta$，则 $p_\Delta$ 在该段的瞬时速度常数且不超过 $v_{\max}$；整体到达时刻保持 $T_\Delta=T$（时间一致）。
+\end{lemma}
+
+\begin{proof}
+线性插值段速度为 $\|p(\tau_{m+1})-p(\tau_m)\|/\Delta\le v_{\max}$；时间参数未改动，故 $T_\Delta=T$。
+\end{proof}
+
+\begin{theorem}[静态安全保持]\label{thm:static}
+设原轨迹对静态障碍 $O$ 有最小\emph{核距}裕度
+\[
+\delta_{\text{stat}}\ :=\ \inf_{t\in[0,T]}\ \mathrm{dist}\big(p(t),\,O\oplus B_R\big)\ >\ 0.
+\]
+若选择
+\[
+\boxed{\ \Delta\ \le\ \sqrt{\frac{8\,\delta_{\text{stat}}}{\kappa_{\max}\,v_{\max}^2}}\ },
+\]
+则重采样轨迹 $p_\Delta(t)$ 仍满足 $p_\Delta(t)\notin O\oplus B_R$，即对静态障碍安全。
+\end{theorem}
+
+\begin{proof}
+由引理 \ref{lem:sagitta}，$\|p(t)-p_\Delta(t)\|\le \varepsilon_{\text{geom}}(\Delta)$。若令 $\varepsilon_{\text{geom}}(\Delta)\le \delta_{\text{stat}}$，则 $p_\Delta$ 始终处在 $p(t)$ 的开球内，且该开球不与 $O\oplus B_R$ 相交，故安全。
+\end{proof}
+
+\begin{lemma}[相对几何误差]\label{lem:rel}
+两车重采样误差分别界于 $\varepsilon_i(\Delta),\varepsilon_j(\Delta)$（可取上界为引理 \ref{lem:sagitta} 的 $\varepsilon_{\text{geom}}$）。
+则任意时刻相对位置误差
+\[
+\|\,r_{ij}(t)-r^\Delta_{ij}(t)\,\| \ \le\ \varepsilon_i(\Delta)+\varepsilon_j(\Delta)\ :=:\ \varepsilon_{ij}(\Delta).
+\]
+\end{lemma}
+
+\begin{proof}
+三角不等式直接给出。
+\end{proof}
+
+\begin{theorem}[动态安全保持]\label{thm:dynamic}
+设原轨迹族的最小\emph{相对核距}裕度
+\[
+\delta_{\min}\ :=\ \inf_{t\in[0,T]}\ \Big(\, \|r_{ij}(t)\|-R_{ij}\,\Big)\ >\ 0 \quad \text{对任意对 $(i,j)$}.
+\]
+若选择 $\Delta$ 使
+\[
+\boxed{\ \varepsilon_i(\Delta)+\varepsilon_j(\Delta)\ \le\ \delta_{\min}\quad \forall\,i<j\ },
+\]
+则所有重采样后轨迹对均保持 $\|r^\Delta_{ij}(t)\|>R_{ij}$，即\emph{动态无碰撞}保持。
+\end{theorem}
+
+\begin{proof}
+由引理 \ref{lem:rel}，$\|r^\Delta_{ij}\|\ge \|r_{ij}\|-\varepsilon_{ij}(\Delta)\ge R_{ij}+\delta_{\min}-\varepsilon_{ij}(\Delta)\ge R_{ij}$。
+\end{proof}
+
+\begin{remark}[保守且可计算的步长选择]
+将引理 \ref{lem:sagitta} 的统一上界代入，足以取
+\[
+\Delta\ \le\ \min\!\left\{\sqrt{\frac{8\,\delta_{\text{stat}}}{\kappa_{\max}v_{\max}^2}},\ \min_{i<j}\sqrt{\frac{8\,\delta_{\min}^{(ij)}}{(\kappa_{\max}^{(i)}(v_i^{\max})^2+\kappa_{\max}^{(j)}(v_j^{\max})^2)}}\right\},
+\]
+其中 $\delta_{\min}^{(ij)}$ 是对对 $(i,j)$ 的相对裕度下界。
+\end{remark}
+
+\begin{proposition}[向后对齐（round-up）保持 SIPP 可行性]
+若出于同步需要将各车在资源 $\rho$ 的进入时刻向上取整到最近的网格点 $\tilde t\ge t$（偏移至多 $\Delta$），则低层 SIPP 的安全区间约束不变或放宽（进入更晚），从而\emph{不会}破坏可行性；多车相对而言，统一向后对齐只延迟占用，亦不增加冲突风险。
+\end{proposition}
+
+\begin{proof}
+SIPP 的占用冲突由\emph{重叠}导致；统一向后平移不产生新的区间重叠，且可能消除边界接触。
+\end{proof}
+
+\bigskip
+\section*{题目 12（多核融合：圆核粗判 + 胶囊精判的两层完备性）}
+
+\subsection*{问题表述}
+为高速碰撞检测，采用“两层检测”：
+\begin{itemize}
+\item \textbf{粗判层（圆核+采样）}：以\emph{统一步长} $\Delta$ 在 $t_k=k\Delta$ 处检测
+$\|p_i(t_k)-p_j(t_k)\|\le R_{ij}+\eta_{ij}$ 是否成立（对静态障碍，将 $\mathrm{dist}(p_i(t_k),O)\le R_i+\eta_i$ 作为触发），若触发则判定“可疑”；
+\item \textbf{精判层（胶囊连续检测）}：对每个可疑区间 $[t_k,t_{k+1}]$，用\emph{连续时间}的胶囊—胶囊/胶囊—障碍相交测试进行\emph{确证}（或排除）。
+\end{itemize}
+目标：给出 $\eta$ 与 $\Delta$ 的足够条件，使整体\emph{无漏检（完备）且无误报（正确）}，相对于真实\emph{连续时间胶囊}模型。
+
+\begin{definition}[距离函数与 Lipschitz 常数]
+两车 $(i,j)$ 的\emph{核距函数}
+\[
+d_{ij}(t)\ :=\ \|p_i(t)-p_j(t)\| - R_{ij}.
+\]
+对静态障碍用 $d_{iO}(t):=\mathrm{dist}(p_i(t),O)-R_i$。
+若 $\norm{\dot r_{ij}(t)}\le L_{ij}$，则 $d_{ij}$ 是 $L_{ij}$-Lipschitz：
+$|d_{ij}(t)-d_{ij}(s)|\le L_{ij}|t-s|$。静态情形 $L_{iO}\le v_i^{\max}$。
+\end{definition}
+
+\begin{lemma}[采样阈值保证触发]\label{lem:trigger}
+若存在某 $\tau\in[t_k,t_{k+1}]$ 使 $d_{ij}(\tau)\le 0$（真实发生连续碰撞），则
+\[
+\min\{\,d_{ij}(t_k),\ d_{ij}(t_{k+1})\,\}\ \le\ \frac{L_{ij}\,\Delta}{2}.
+\]
+\end{lemma}
+
+\begin{proof}
+由 Lipschitz 性，$d_{ij}$ 在区间内的振幅至多 $L_{ij}\Delta$；若中间取到 $\le 0$，则至少有一个端点 $\le L_{ij}\Delta/2$（反证或中值论证均可）。
+\end{proof}
+
+\begin{theorem}[两层\emph{完备性}（无漏检）]\label{thm:complete}
+选择粗判阈值
+\[
+\boxed{\ \eta_{ij}\ \ge\ \frac{L_{ij}\,\Delta}{2}\quad(\text{静态： }\eta_i\ge \tfrac{v_i^{\max}\Delta}{2})\ }.
+\]
+则一旦真实连续时间下发生胶囊碰撞，粗判层必在某个采样端点触发“可疑”，从而进入精判层；精判层对该区间做连续相交测试，最终报告“碰撞”。整体无漏检。
+\end{theorem}
+
+\begin{proof}
+由引理 \ref{lem:trigger}，取阈值如上，则端点必满足
+$d_{ij}(t_k)\le \eta_{ij}$ 或 $d_{ij}(t_{k+1})\le \eta_{ij}$，因而粗判层触发。精判层在 $[t_k,t_{k+1}]$ 内进行\emph{连续}测试（见下定理），若确实发生相交，则必确证之。
+\end{proof}
+
+\begin{lemma}[分段线性—常速段上的精确最短距]\label{lem:quad}
+若在 $[t_k,t_{k+1}]$ 内 $p_i$ 与 $p_j$ 分别作线性插值（常速），则
+$r_{ij}(t)=a+bt$，$d_{ij}(t)=\|a+bt\|-R_{ij}$ 的极小值在闭区间端点或处于 $t^\star=-\frac{a\cdot b}{\|b\|^2}$。据此可在 $\mathcal{O}(1)$ 时间内判定是否存在 $t\in[t_k,t_{k+1}]$ 使 $d_{ij}(t)\le 0$。
+\end{lemma}
+
+\begin{proof}
+最小化 $\|a+bt\|^2$ 是一元二次函数的凸最小化，标准结论。
+\end{proof}
+
+\begin{theorem}[精判层\emph{正确性}（无误报）]\label{thm:sound}
+对每个被粗判标记的区间，若精判层按引理 \ref{lem:quad}（或其对“线段—障碍胶囊”的类比推广）进行\emph{连续时间}相交测试，则“报告碰撞” $\Leftrightarrow$ “真实胶囊相交”。因此两层合成后无误报。
+\end{theorem}
+
+\begin{proof}
+线性—常速段上的最短距解析式给出\emph{精确}的区间内最小值；判定阈值 $R_{ij}$ 恰是胶囊相交条件。静态障碍情形同理（线段—凸体或线段—栅格膨胀体最短距解析/半解析）。
+\end{proof}
+
+\begin{corollary}[两层算法的“正确+完备”]\label{cor:two-stage}
+在定理 \ref{thm:complete} 的阈值—步长条件下，粗判层保证召回（无漏检）；精判层保证精确（无误报）。整体相对于\emph{连续时间胶囊}模型“正确且完备”。
+\end{corollary}
+
+\begin{remark}[与题目 8 的一致性]
+题目 8 已给出从“离散中心+圆核”到“连续胶囊”的保守安全性；本题进一步在\emph{动态对车/对障碍}上，给出基于 Lipschitz 与步长—阈值配对的\emph{采样理论}，确保粗判触发；精判用解析最短距完成“连续确证”。二者合并，即工程常用的“圆粗判+胶囊精判”具备数学完备性。
+\end{remark}
+
+\begin{proposition}[步长—阈值自适应策略（实现建议）]
+给定速度上界与相对速度上界，取
+\[
+\Delta\ \le\ \min\!\left\{ \Delta_{\text{geom}},\ \min_{i<j}\frac{2\,\eta_{ij}}{L_{ij}},\ \min_i \frac{2\,\eta_i}{v_i^{\max}} \right\},
+\quad
+\Delta_{\text{geom}}:=\sqrt{\frac{8\,\delta_{\text{stat}}}{\kappa_{\max}v_{\max}^2}},
+\]
+即可同时满足题目 11 的重采样安全与本题的粗判完备性。$\eta$ 可取为“可容忍的早触发缓冲”，典型为若干像素/栅元长度。
+\end{proposition}
+
+\bigskip
+\section*{小结}
+题目 11 以弦矢误差给出\emph{时间一致重采样}的可计算步长上界，证明在静态与动态上都可保持安全与时间代价一致；题目 12 以相对距离的 Lipschitz 性给出“圆核粗判”的触发阈值条件，并用区间内解析最短距证明“胶囊精判”的正确性，进而得到两层算法相对于\emph{连续时间胶囊}的“正确+完备”保证。两题与题目 8–10 一起，形成从\emph{离散—连续、粗—精、重采样—执行}的闭环数学保障。
+
+\end{document}
