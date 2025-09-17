@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>技术白皮书：持续非结构化冲突区域的分布式多车协同轨迹规划</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; background:#f7f9fc; color:#2c3e50; line-height:1.85; margin:0; padding:2rem }
+    .container { max-width:1000px; margin:auto; background:#fff; border-radius:8px; box-shadow:0 4px 15px rgba(0,0,0,.08); padding:3rem 4rem; border-top:8px solid #3f51b5 }
+    h1,h2,h3,h4 { font-family: 'Noto Serif SC', serif; color:#1a237e }
+    h1 { font-size:2.4rem; text-align:center; margin-bottom:.4rem }
+    .subtitle { text-align:center; color:#607d8b; margin:0 0 2rem }
+    h2 { font-size:1.9rem; border-bottom:2px solid #3f51b5; padding-bottom:.4rem; margin-top:2.6rem }
+    h3 { font-size:1.45rem; border-left:4px solid #5c6bc0; padding-left:1rem; margin-top:2rem }
+    h4 { font-size:1.05rem; color:#303f9f; margin-top:1.2rem; font-weight:700 }
+    p,li { font-size:1rem; color:#34495e; text-align:justify }
+    .abstract { background:#e8eaf6; border-left:5px solid #3f51b5; padding:1.2rem 1.4rem; margin:1.4rem 0 1.8rem; border-radius:4px }
+    .diagram { background:#f5f5f5; padding:1.2rem; border:1px solid #e0e0e0; border-radius:6px; margin:1.2rem 0 }
+    .caption { font-size:.9rem; color:#666; text-align:center; margin:.4rem 0 1.3rem; font-style:italic }
+    .code-ref { font-family: ui-monospace,Consolas,Menlo,monospace; background:#eceff1; padding:2px 6px; border-radius:4px; font-size:.92em; color:#263238 }
+    .pill { display:inline-block; padding:.2rem .6rem; border-radius:999px; background:#e3f2fd; color:#0d47a1; font-size:.85rem; margin:.15rem .3rem 0 0; border:1px solid #bbdefb }
+    .callout { background:#e3f2fd; border-left:4px solid #2196f3; padding:.8rem 1rem; border-radius:4px }
+    .kbd { font-family: ui-monospace,Consolas,Menlo,monospace; background:#263238; color:#e0f7fa; padding:8px 10px; border-radius:6px; overflow:auto; font-size:.88rem }
+    table { width:100%; border-collapse:collapse; margin:.6rem 0 1rem; font-size:.95rem }
+    th,td { border-bottom:1px solid #e0e0e0; padding:.6rem; text-align:left }
+    th { background:#f8fafc; color:#1e293b }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:1.2rem }
+    .math { background:#f8fafc; border-left:4px solid #5c6bc0; padding:.6rem 1rem; border-radius:4px; margin:.6rem 0 }
+    .algo { background:#f8fafc; border:1px solid #e0e0e0; border-radius:6px; padding:10px 12px }
+    .algo code { font-family: ui-monospace,Consolas,Menlo,monospace; white-space:pre }
+    @media (max-width: 900px) { .container { padding:2rem 1.2rem } .two { grid-template-columns:1fr } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>分布式多车协同轨迹规划框架</h1>
+    <p class="subtitle">面向持续非结构化冲突区域的技术白皮书 · 汇报版（2025/09/16）</p>
+
+    <div class="abstract">
+      <p><b>摘要</b>：提出面向无信号/弱规则冲突区域的<strong>三层解耦</strong>框架：
+      <b>宏观仿真层</b>（Portal/Wave + 高性能记录）→ <b>社会化协商层</b>（分层注意 + 动态优先级 + 双边协商 + 多轮收敛）→ <b>运动执行层</b>（V‑Hybrid A* + 二次规划）。
+      通过事件驱动重规划闭环，在动态环境中兼顾安全、效率与鲁棒性。</p>
+    </div>
+
+    <h2>1. 三层解耦总览</h2>
+    <div class="diagram">
+      <div class="mermaid">
+      graph TD
+        subgraph L1["Layer 1 · 宏观仿真与环境管理 (lifelong_core.py)"]
+          PFM["PortalFlowManager"]
+          WAV["WaveController"]
+          REC["OptimizedTrajectoryRecorder"]
+        end
+        subgraph L2["Layer 2 · 分布式社会化协商 (distri_demo.py)"]
+          HAM["HierarchicalAttentionManager"]
+          DPM["DynamicPriorityManager"]
+          BNP["Bilateral Negotiation"]
+          MRE["MultiRoundNegotiationEngine"]
+        end
+        subgraph L3["Layer 3 · 运动规划与执行 (distri_demo.py / qp_optimizer.py)"]
+          HAST["EnhancedHybridAStarPlanner"]
+          QPO["BicycleModelQPOptimizer"]
+        end
+        PFM --> L2
+        WAV --> L2
+        REC --> L2
+        L2 --> L3
+        L3 --> REC
+      </div>
+    </div>
+    <p class="caption">图1：三层架构与数据/控制流</p>
+
+    <div class="two">
+      <div>
+        <h3>模块映射（当前代码）</h3>
+        <p><span class="code-ref">distri_demo.py / distri_lifelong.py / lifelong_core.py / qp_optimizer.py</span></p>
+      </div>
+      <div>
+        <h3>运行与复现</h3>
+        <div class="kbd"># 持续仿真（Portal/Wave + 协商 + 执行）
+python distri_lifelong.py
+
+# 单次/模块化验证（协商/规划/优化）
+python distri_demo.py</div>
+      </div>
+    </div>
+
+    <h2>2. 宏观仿真与环境管理（L1）</h2>
+    <h3>2.1 Portal/Wave 流量建模</h3>
+    <ul>
+      <li><b>Portal</b>：入口/出口角色化（方向/转向偏好/到达强度）。</li>
+      <li><b>Wave</b>：按系统负载生成波次，控制到达率与拥挤度。</li>
+      <li><b>持续性</b>：长时运行，提供可复现的压力测试环境。</li>
+    </ul>
+    <h3>2.2 高性能状态记录（OptimizedTrajectoryRecorder）</h3>
+    <ul>
+      <li>时间桶索引与快照缓存，邻居/快照查询近 O(1)。</li>
+      <li>统一状态：<span class="code-ref">{veh_id, t, x, y, θ, v, κ, a}</span>，方便 KPI 与可视化。</li>
+    </ul>
+
+    <h2>3. 分布式社会化协商（L2）</h2>
+    <h3>3.1 分层注意力（HierarchicalAttentionManager）</h3>
+    <ul>
+      <li>紧急（&lt;15m/10Hz）· 协调（15–35m/5Hz）· 感知（35–60m/2Hz）。</li>
+      <li>距离/相对航向/TTC/速度差/流量兼容度形成启发式权重。</li>
+    </ul>
+
+    <h3>3.2 动态优先级（DynamicPriorityManager）</h3>
+    <div class="math">\[
+      \mathrm{prio}_i = \sigma_\tau\!\left( \sum_{k\in\{u,t,k,w,f\}} w_k\,\hat{X}_{i,k} \right),\quad
+      \sigma_\tau(z)=\frac{1}{1+e^{-z/\tau}},\quad
+      \mathrm{prio}_i\leftarrow\max(\varepsilon,\,\mathrm{prio}_i)\,.
+    \]</div>
+    <p>其中 \(\hat{X}_{i,k}\) 为因子（紧急度、时间公平、任务重要性、等待惩罚、流量效率）的归一化值；\(\tau\) 控制敏感度，\(\varepsilon\) 防止饥饿。</p>
+
+    <h3>3.3 前瞻性双边协商（Bilateral Negotiation）</h3>
+    <div class="algo"><code>Algorithm 1: MultiRoundNegotiationEngine
+Input : Candidate conflict pairs C, priorities prio, max rounds R, stability window L, threshold δ
+Output: Action set A (proceed / yield), arbitration set A*
+for r = 1..R do
+    proposals ← generate_proposals(C, prio)              # proceed / yield / counter
+    feas      ← evaluate_feasibility(proposals)          # spatiotemporal gaps + dynamics
+    A_r       ← select_actions(proposals, feas, prio)    # partial-yield allowed
+    if stable(A_r, L, δ) then
+        return A_r
+    else
+        adjust_temperature(prio); allow_partial_yield()
+end for
+return priority_arbitration(C, prio)                     # 强裁（记录一次）
+</code></div>
+
+    <h2>4. 运动规划与执行（L3）</h2>
+    <h3>4.1 Kinematic Bicycle + QP（BicycleModelQPOptimizer）</h3>
+    <div class="math">\[
+      \min_{\{x_t,y_t,\theta_t,v_t,a_t,\delta_t\}} 
+      \sum_{t=1}^{T} \big(
+        \alpha_1\lVert\Delta v_t\rVert^2 + 
+        \alpha_2\lVert\Delta a_t\rVert^2 + 
+        \alpha_3\lVert\Delta \kappa_t\rVert^2 +
+        \alpha_4\lVert e^p_t\rVert^2 + 
+        \alpha_5\lVert e^{\theta}_t\rVert^2
+      \big)
+    \]</div>
+    <div class="math">\[
+      \begin{aligned}
+        x_{t+1}&=x_t+v_t\cos\theta_t\,\Delta t,&
+        y_{t+1}&=y_t+v_t\sin\theta_t\,\Delta t,\\
+        \theta_{t+1}&=\theta_t+\tfrac{v_t}{L}\tan\delta_t\,\Delta t,&
+        v_{t+1}&=v_t+a_t\,\Delta t
+      \end{aligned}
+    \]</div>
+    <div class="math">\[
+      v_{\min}\le v_t\le v_{\max},\quad
+      |a_t|\le a_{\max},\quad
+      |\kappa_t|\le \kappa_{\max},\quad
+      |j_t| = \Big|\tfrac{a_{t+1}-a_t}{\Delta t}\Big| \le j_{\max}
+    \]</div>
+    <div class="math">\[
+      v_t \le \min\!\left( v_{\max},\; \sqrt{\frac{a^{\max}_{\text{lat}}}{\max(\kappa_t,\,\kappa_{\min})}} \right)
+      \quad \text{(曲率限速)}
+    \]</div>
+    <p>为避免双线性项（如 \(v_t\cos\theta_t\)、\(v_t\tan\delta_t\)）导致的非凸性，采用<strong>SQP 线性化 + 信赖域</strong>策略（见下）。</p>
+
+    <h3>4.2 SQP with Trust Region（线性化子问题）</h3>
+    <div class="algo"><code>Algorithm 2: Sequential QP for Bicycle Model
+Input : Reference path S, params, initial solution S⁰, trust radius r⁰
+for k = 0..K_max do
+    lin_data ← linearize_at(Sᵏ)                       # cosθᵏ, sinθᵏ, vᵏ, δᵏ …
+    (x,y,θ,v,δ,a) ← argmin QP(objective, constraints:
+        dynamics linearized at lin_data,
+        bounds on v, a, δ and curvature-based speed caps,
+        trust region: ||[x,y,θ,v] - [xᵏ,yᵏ,θᵏ,vᵏ]||_∞ ≤ rᵏ,
+        jerk/steer-rate comfort constraints)
+    if change(Sᵏ, S) &lt; ε_conv then
+        return S
+    Sᵏ⁺¹ ← interpolate(Sᵏ, S, step_size(rᵏ, change))
+    rᵏ⁺¹ ← update_radius(rᵏ, change)
+end for
+return post_process(Sᵏ)
+</code></div>
+
+    <h2>5. 集成与事件驱动重规划</h2>
+    <ul>
+      <li>触发源：邻居变化、预测冲突、目标阻塞、优先级反转等。</li>
+      <li>处理链：<span class="code-ref">感知/注意 → 优先级 → 双边协商 → V‑Hybrid A* → QP</span>。</li>
+      <li>回退：QP 失败→平滑；协商失败→优先级强裁；仍不安全→强制避撞。</li>
+    </ul>
+
+    <h2>6. 指标与可视化</h2>
+    <div class="two">
+      <div>
+        <h3>6.1 关键 KPI（替换为你的实验数值）</h3>
+        <table>
+          <thead><tr><th>指标</th><th>数值</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>成功率</td><td>—</td><td>完成/总车辆</td></tr>
+            <tr><td>平均规划时间</td><td>—</td><td>含重规划（s/车）</td></tr>
+            <tr><td>平均协商轮次</td><td>—</td><td>收敛或裁决前轮次</td></tr>
+            <tr><td>QP 调用次数</td><td>—</td><td>成功/失败/降级</td></tr>
+            <tr><td>重规划事件</td><td>—</td><td>邻居/冲突/阻塞 分项</td></tr>
+            <tr><td>强裁比例</td><td>—</td><td>未收敛改优先级裁决的占比</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>6.2 Demo（GIF）</h3>
+        <div class="diagram">
+          <img src="demo.gif" alt="demo animation" style="width:100%; border:1px solid #e0e0e0; border-radius:6px" />
+        </div>
+        <p class="caption">将 <code>demo.gif</code> 与本页放在同一目录即可显示。</p>
+      </div>
+    </div>
+
+    <h2>7. 结论与展望</h2>
+    <ul>
+      <li>“问题生成（L1）—社会化决策（L2）—物理执行（L3）”闭环实现持续、鲁棒运行。</li>
+      <li>下一步：形式化安全边界与优先级稳定性；AIM / lifelong‑MAPF 基准对比。</li>
+      <li>工程侧：一键统计面板、死锁/异常检测、延迟/丢包模型注入。</li>
+    </ul>
+
+  </div>
+  <script>mermaid.initialize({ startOnLoad: true });</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>技术白皮书：一个为解决Lifelong-AIM研究空白而设计的分布式协调框架</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: 'Lato', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f7f9fc;
+            color: #2c3e50;
+            line-height: 1.8;
+            margin: 0;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 3rem 4rem;
+            border-top: 8px solid #3f51b5;
+        }
+        h1, h2, h3, h4 {
+            font-family: 'Noto Serif SC', serif;
+            color: #1a237e;
+        }
+        h1 { font-size: 2.5rem; text-align: center; border: none; margin-bottom: 0.5rem;}
+        .white-paper-title { text-align: center; color: #777; font-size: 1.2rem; margin-bottom: 3rem; }
+        h2 { font-size: 2rem; border-bottom: 2px solid #3f51b5; padding-bottom: 0.5rem; margin-top: 3rem; margin-bottom: 1.5rem; }
+        h3 { font-size: 1.6rem; border-left: 4px solid #5c6bc0; padding-left: 1rem; margin-top: 2.5rem; margin-bottom: 1.2rem; }
+        h4 { font-size: 1.2rem; color: #303f9f; margin-top: 2rem; margin-bottom: 1rem; border: none; font-weight: bold; }
+        p, li {
+            font-size: 1rem;
+            color: #34495e;
+            text-align: justify;
+        }
+        strong, .highlight {
+            color: #c2185b;
+            font-weight: bold;
+        }
+        .quote {
+            background-color: #f0f4ff;
+            border-left: 5px solid #5c6bc0;
+            padding: 1.5rem 2rem;
+            margin: 2rem 0;
+            border-radius: 4px;
+            font-style: italic;
+            color: #3d5afe;
+        }
+        .diagram {
+            background: #f5f5f5;
+            padding: 1.5rem;
+            margin: 2rem 0;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid #ddd;
+        }
+        .caption {
+            font-size: 0.9rem;
+            color: #666;
+            text-align: center;
+            margin-top: -1.5rem;
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+        ul.tech-list { padding-left: 20px; }
+        ul.tech-list li { margin-bottom: 0.8rem; }
+        .code-ref {
+            font-family: 'Courier New', monospace;
+            background: #e0e0e0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>一个为解决Lifelong-AIM研究空白而设计的分布式协调框架</h1>
+        <p class="white-paper-title">技术白皮书</p>
+
+        <h2>1. 引言：从文献综述看研究空白</h2>
+        
+        <h3>1.1 综述结论：一个尚未被探索的交叉领域</h3>
+        <p>
+            我们对自主交叉口管理(AIM)、持续性多智能体路径规划(Lifelong-MAPF)及工程非结构化导航领域的系统性综述（详见《融合现状分析报告v0.1》）揭示了一个明确的结论：现有研究呈现出显著的“孤岛效应”。
+        </p>
+        <div class="quote">
+            <p><strong>综述核心发现</strong>：现有文献中，尚未出现一个成功集成了AIM的精细化协同机制、Lifelong-MAPF的持续性操作范式，以及在具有先验地图的工程非结构化环境中进行连续空间、运动学可行规划能力的完整系统。我们所构想的<strong>Lifelong-AIM for Engineering Unstructured Environments</strong>，代表了一个尚未被填补的、具有重要科学和工程价值的研究空白区。</p>
+        </div>
+        
+        <h3>1.2 本项工作的定位与目标</h3>
+        <p>
+            基于上述分析，本项工作的核心目标即**直面并填补这一研究空白**。我们旨在设计并实现**第一个**能够应对持续性、工程非结构化冲突区域中多车协同难题的完整框架。该框架不仅要在理论上融合三大领域的优势，更要在工程上提供一套功能完备、可验证的系统实现。
+        </p>
+
+        <h2>2. 框架设计：对研究空白的系统性回应</h2>
+        <p>
+            为应对综述中识别出的挑战，我们设计了“宏观-微观”解耦的分布式协调框架。该架构的每一部分，都旨在回应一个特定的研究空白。
+        </p>
+        <div class="diagram">
+            <div class="mermaid">
+            graph TD
+                subgraph "宏观生态系统 (回应'持续性'挑战)"
+                    style "宏观生态系统 (回应'持续性'挑战)" fill:#f0f4ff
+                    A1["PortalFlowManager<br>(监控全局负载)"]
+                    A2["WaveController<br>(模拟动态交通流)"]
+                    A3["ContinuousSimulationManager<br>(管理生命周期)"]
+                    A4["OptimizedTrajectoryRecorder<br>(高性能数据中心)"]
+                end
+                
+                subgraph "微观智能体 (回应'协同机制'挑战)"
+                    style "微观智能体 (回应'协同机制'挑战)" fill:#e0f7fa
+                    B["<b>EnhancedLifelongVehicleAgent</b>"]
+                    subgraph "Agent's Brain (决策核心)"
+                        B1["分层注意力感知"]
+                        B2["动态优先级决策"]
+                        B3["前瞻性协商"]
+                        B4["运动规划与优化(QP)"]
+                    end
+                end
+
+                A1 --> A2 --> A3 -- "创建/回收" --> B
+                B -- "行为数据" --> A4 -- "全局信息" --> B1
+            </div>
+        </div>
+        <p class="caption">图1: 响应研究空白的系统架构</p>
+        <ul>
+            <li><strong>回应持续性挑战 (Lifelong MAPF Gap)</strong>: 我们引入了完整的**宏观生态系统**。与传统AIM的“一次性”算法不同，我们的<span class="code-ref">ContinuousSimulationManager</span>和<span class="code-ref">WaveController</span>明确地将问题置于一个无限时域的背景下，追求系统的长期稳定与效率，这直接借鉴并扩展了Lifelong-MAPF的核心思想。</li>
+            <li><strong>回应协同机制挑战 (AIM Gap)</strong>: 我们设计了强大的**微观智能体决策核心**。与传统Lifelong-MAPF中简化的冲突解决方法不同，我们引入了AIM领域中更精细化的**社会化协商**机制，包括分层注意力、动态优先级和多轮协商，使智能体具备了高级的博弈和交互能力。</li>
+            <li><strong>回应工程非结构化挑战 (Environment Gap)</strong>: 我们的底层规划器直接在**连续空间**中操作，并考虑**运动学约束**，这与大多数基于离散网格的AIM和Lifelong-MAPF研究形成了鲜明对比，使其能直接应用于“地图已知但无几何规则”的工业半结构化场景。</li>
+        </ul>
+
+        <h2>3. 技术实现：框架核心组件详解</h2>
+        
+        <h3>3.1 宏观生态系统实现 (<span class="code-ref">lifelong_core.py</span>)</h3>
+        <p>该模块为我们的核心算法提供了一个稳定、可控且持续动态的运行环境。</p>
+        <ul>
+            <li><strong>Portal/Wave 交通流模拟</strong>: 通过<span class="code-ref">PortalFlowManager</span>和<span class="code-ref">WaveController</span>，我们构建了一个**可复现的、有压力的测试平台**。这解决了评估Lifelong-AIM系统性能时缺乏标准Benchmark的问题。</li>
+            <li><strong>高性能状态记录</strong>: 分布式系统依赖高效的信息共享。我们的<span class="code-ref">OptimizedTrajectoryRecorder</span>采用**时间桶索引**和**快照缓存**，为所有智能体提供了一个逻辑上的“共享黑板”，模拟了理想V2X通信环境，使我们能专注于核心协同算法的验证。</li>
+        </ul>
+
+        <h3>3.2 微观决策核心实现 (<span class="code-ref">distri_demo.py</span>)</h3>
+        <p>这是本框架的“大脑”，也是对传统AIM和Lifelong-MAPF协同机制的核心超越。</p>
+        <h4>3.2.1 分层注意力感知 (<span class="code-ref">HierarchicalAttentionManager</span>)</h4>
+        <p>智能体通过三层注意力机制过滤信息，实现对关键目标的聚焦：紧急层(&lt;15m)用于碰撞避免，协调层(15-35m)用于协商规划，感知层(35-60m)提供宏观态势。</p>
+        
+        <h4>3.2.2 动态优先级决策 (<span class="code-ref">DynamicPriorityManager</span>)</h4>
+        <p>协商的基础是合理的仲裁规则。我们设计了一个多维效用模型，实时计算每个智能体的综合优先级，其与以下因素正相关：<strong>紧急度、时间公平性、任务重要性、等待惩罚、交通流效率</strong>。</p>
+        
+        <h4>3.2.3 前瞻性双边协商 (<span class="code-ref">LayeredNegotiationProtocol</span>)</h4>
+        <p>通过**轨迹预测**主动识别未来冲突后，智能体启动一个基于Token的多轮双边协商流程，通过提案、反提案寻求共识，或在无法收敛时退化为优先级裁决。</p>
+
+        <h3>3.3 运动执行层实现 (<span class="code-ref">distri_demo.py</span>)</h3>
+        <p>该层负责将决策意图转化为物理世界中具体的、平滑安全的轨迹，直接应对工程非结构化环境的挑战。</p>
+        <h4>3.3.1 3D时空资源占用 (<span class="code-ref">Spatiotemporal Obstacles</span>)</h4>
+        <p>我们将其他车辆的轨迹在 **(x, y, time) 空间**中渲染成动态的**时空障碍物**，为路径搜索提供了硬性安全约束。</p>
+        
+        <h4>3.3.2 V-Hybrid A* 路径搜索 (<span class="code-ref">EnhancedHybridAStarPlanner</span>)</h4>
+        <p>采用**V-Hybrid A***算法在 **SE(2)空间 (x, y, θ)** 中进行搜索，确保生成的路径在运动学上初步可行，并能有效规避时空障碍物。</p>
+        
+        <h4>3.3.3 二次规划(QP)轨迹优化 (<span class="code-ref">BicycleModelQPOptimizer</span>)</h4>
+        <p>使用**二次规划(QP)进行轨迹优化**，生成一条**速度和加速度都连续、平滑**的最终轨迹，确保了执行的安全、高效与舒适。</p>
+        
+        <h3>3.4 系统集成与动态适应 (<span class="code-ref">distri_lifelong.py</span>)</h3>
+        <p>
+            <span class="code-ref">distri_lifelong.py</span> 负责将以上模块无缝集成。其核心是<span class="code-ref">EnhancedLifelongVehicleAgent</span>中的**事件驱动的动态重规划**机制。当智能体感知到环境发生显著变化时，会立即触发其完整的“协商 -> 规划”流程，这构成了系统应对开放、动态环境的“韧性”核心。
+        </p>
+
+        <h2>4. 结论：对研究空白的填补</h2>
+        <p>
+            本技术白皮书详细阐述了一个为解决“Lifelong-AIM in Engineering Unstructured Environments”这一研究空白而设计的完整框架。
+        </p>
+        <div class="quote">
+            <p><strong>结论</strong>: 通过将Lifelong-MAPF的**持续性框架**、AIM的**精细化协商**以及多机器人运动规划的**连续空间、运动学可行**路径生成能力进行系统性融合，本工作为该新兴交叉领域提供了**第一个功能完备的、可验证的解决方案原型**。它不仅在理论上弥合了现有研究的鸿沟，更在工程上为开发下一代工业自动化协同系统提供了坚实的技术基础。</p>
+        </div>
+
+    </div>
+    <script>
+        mermaid.initialize({ startOnLoad: true });
+    </script>
+</body>
+</html>

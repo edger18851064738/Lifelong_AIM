@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>持续非结构化冲突区域多车协调系统 · 汇报版</title>
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --panel:#111827;
+      --muted:#94a3b8;
+      --text:#e5e7eb;
+      --brand:#60a5fa;
+      --accent:#34d399;
+      --danger:#f87171;
+      --warn:#fbbf24;
+      --ok:#4ade80;
+      --card:#0f172a;
+      --chip:#1f2937;
+      --border:rgba(148,163,184,0.25);
+      --shadow:0 10px 30px rgba(0,0,0,.25);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg,#0a0e16,#0e1421 40%,#0b1221);
+      color:var(--text); font:14px/1.6 system-ui, -apple-system, Segoe UI, Roboto, "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+    header{
+      position:sticky; top:0; z-index:10; backdrop-filter: blur(6px);
+      background:linear-gradient(180deg,rgba(11,15,23,.9),rgba(11,15,23,.6) 60%,transparent);
+      border-bottom:1px solid var(--border);
+    }
+    .hero{
+      display:grid; grid-template-columns:1.1fr .9fr; gap:28px; align-items:center; padding:20px 0 24px;
+    }
+    .badge{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--chip);color:#cbd5e1}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    h1{margin:8px 0 6px;font-size:32px;letter-spacing:.5px}
+    h2{margin:28px 0 12px;font-size:22px}
+    h3{margin:18px 0 10px;font-size:16px;color:#cbd5e1}
+    p{margin:10px 0;color:#d1d5db}
+    a{color:var(--brand);text-decoration:none}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+    .grid{display:grid; gap:16px}
+    .g-2{grid-template-columns:repeat(2,1fr)}
+    .g-3{grid-template-columns:repeat(3,1fr)}
+    .kpi{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--border)}
+    .kpi b{font-size:22px}
+    .callout{border-left:4px solid var(--accent);padding:10px 12px;background:#112022;border-radius:8px}
+    .nav{
+      display:flex; gap:10px; flex-wrap:wrap; padding:10px 0 18px;
+    }
+    .nav a{padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:var(--chip);font-size:13px}
+    .code{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;background:#0b1020;border:1px solid var(--border);border-radius:10px;padding:12px;overflow:auto}
+    details{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}
+    summary{cursor:pointer;font-weight:600}
+    .arch{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:8px}
+    .legend{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+    .legend span{display:inline-flex;align-items:center;gap:6px}
+    .dot{width:10px;height:10px;border-radius:50%}
+    footer{margin-top:28px;color:var(--muted)}
+    .tag{display:inline-flex;padding:3px 8px;border-radius:999px;border:1px solid var(--border);background:#0e162a;color:#b8c3d6}
+    .tbl{width:100%;border-collapse:collapse;font-size:13px}
+    .tbl th,.tbl td{border-bottom:1px solid var(--border);padding:10px 8px;text-align:left}
+    .tbl th{color:#cbd5e1;font-weight:600}
+    .pill{padding:2px 8px;border-radius:999px}
+    .pill.ok{background:rgba(74,222,128,.15);color:#86efac;border:1px solid rgba(74,222,128,.35)}
+    .pill.warn{background:rgba(251,191,36,.15);color:#fde68a;border:1px solid rgba(251,191,36,.35)}
+    .pill.bad{background:rgba(248,113,113,.15);color:#fecaca;border:1px solid rgba(248,113,113,.35)}
+    @media (max-width: 980px){
+      .hero{grid-template-columns:1fr}
+      .g-2,.g-3{grid-template-columns:1fr}
+    }
+    @media print{
+      header{position:static; background:none; border:none}
+      .panel,.kpi,.arch,details{box-shadow:none}
+      a[href^="http"]::after{content:" (" attr(href) ")"; font-size:12px}
+      body{background:#fff;color:#000}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="hero">
+        <div>
+          <span class="badge">汇报版本 · 2025-09-16 · v1.0</span>
+          <h1>持续非结构化冲突区域多车协调系统</h1>
+          <p>基于 <b>分层注意力</b>、<b>动态优先级</b>、<b>双边协商</b> 与 <b>QP 轨迹优化</b> 的持续运行（Portal/Wave）方案。
+             面向 <i>unstructured conflict zones</i> 的连续、多车、可扩展协调。</p>
+          <div class="chips">
+            <span class="tag">Hierarchical Attention (3层)</span>
+            <span class="tag">Dynamic Priority</span>
+            <span class="tag">Bilateral Negotiation</span>
+            <span class="tag">Multi-Round Engine</span>
+            <span class="tag">QP Optimizer (Bicycle Model)</span>
+            <span class="tag">Portal &amp; Wave</span>
+            <span class="tag">Continuous Simulation</span>
+          </div>
+          <div class="nav">
+            <a href="#tldr">TL;DR</a>
+            <a href="#arch">系统架构</a>
+            <a href="#contrib">创新点</a>
+            <a href="#method">方法细节</a>
+            <a href="#engineer">工程实现</a>
+            <a href="#result">结果与可视化</a>
+            <a href="#next">后续计划</a>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="grid g-3">
+            <div class="kpi"><span>规划成功率（占位）</span><b>—</b><span class="muted">后续填入</span></div>
+            <div class="kpi"><span>平均重规划耗时（占位）</span><b>—</b><span class="muted">后续填入</span></div>
+            <div class="kpi"><span>协商收敛轮次（占位）</span><b>—</b><span class="muted">后续填入</span></div>
+          </div>
+          <p style="color:var(--muted);margin:10px 0 0">注：该页为结构化汇报页面，指标数据位于“结果与可视化”处可一键替换。</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="tldr" class="panel">
+      <h2>TL;DR</h2>
+      <div class="grid g-2">
+        <div>
+          <p><b>目标：</b>在无信号、无规则或弱规则的冲突区域内，实现多车持续运行与安全高效通行。</p>
+          <p><b>方案：</b>以三层注意力管理邻居与信息更新；引入<b>动态优先级</b>与<b>双边协商</b>进行权衡/让行；
+            使用<b>多轮协商引擎</b>检测收敛；采用<b>QP（二轮模型）</b>对轨迹进行动态优化和平滑；
+            通过 <b>Portal/Wave</b> 机制持续注入/回收车辆并维持交通流。</p>
+        </div>
+        <div>
+          <div class="callout">
+            <b>一句话卖点：</b>“<i>战略感知（分层注意）</i> + <i>战术协商（优先级/双边）</i> + <i>运动优化（QP）</i> +
+            <i>持续流控（Portal/Wave）</i>”的完整闭环，工程可运行、学术可表述。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="arch">
+      <h2>系统架构</h2>
+      <div class="arch">
+        <div class="legend">
+          <span><span class="dot" style="background:#60a5fa"></span> 战术/协调层（distri_demo）</span>
+          <span><span class="dot" style="background:#34d399"></span> 持续运行层（lifelong_core）</span>
+          <span><span class="dot" style="background:#f59e0b"></span> QP 优化器/预测器</span>
+        </div>
+        <!-- Inline SVG architecture diagram -->
+        <svg viewBox="0 0 920 390" width="100%" height="auto" role="img" aria-label="系统架构图">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#1f2937" offset="0"/><stop stop-color="#0f172a" offset="1"/>
+            </linearGradient>
+            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#000" flood-opacity="0.4"/>
+            </filter>
+          </defs>
+          <!-- Boxes -->
+          <g filter="url(#shadow)" font-size="12" fill="#cbd5e1">
+            <!-- Left: distri_demo -->
+            <rect x="20" y="20" rx="12" ry="12" width="420" height="350" fill="url(#g1)" stroke="#334155"/>
+            <text x="32" y="44" fill="#60a5fa" font-weight="700">战术/协调层 · distri_demo</text>
+            <g>
+              <rect x="40" y="70" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="50" y="95">HierarchicalAttention</text>
+              <text x="50" y="116" fill="#94a3b8">3层：immediate/coord/aware</text>
+            </g>
+            <g>
+              <rect x="240" y="70" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="250" y="95">DynamicPriority</text>
+              <text x="250" y="116" fill="#94a3b8">紧急度/时间/任务/等待/流量</text>
+            </g>
+            <g>
+              <rect x="40" y="160" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="50" y="185">BilateralNegotiation</text>
+              <text x="50" y="206" fill="#94a3b8">Token 与提议/让行/反提议</text>
+            </g>
+            <g>
+              <rect x="240" y="160" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="250" y="185">MultiRoundEngine</text>
+              <text x="250" y="206" fill="#94a3b8">收敛检测与优先级裁决</text>
+            </g>
+            <g>
+              <rect x="140" y="250" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="160" y="275">DistributedVehicleAgent</text>
+              <text x="160" y="296" fill="#94a3b8">事件触发重规划</text>
+            </g>
+
+            <!-- Right: lifelong_core -->
+            <rect x="480" y="20" rx="12" ry="12" width="420" height="350" fill="url(#g1)" stroke="#334155"/>
+            <text x="492" y="44" fill="#34d399" font-weight="700">持续运行层 · lifelong_core</text>
+            <g>
+              <rect x="500" y="70" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="510" y="95">PortalFlowManager</text>
+              <text x="510" y="116" fill="#94a3b8">入口/出口/冲突对与流量</text>
+            </g>
+            <g>
+              <rect x="700" y="70" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="710" y="95">WaveController</text>
+              <text x="710" y="116" fill="#94a3b8">波次生成与载荷</text>
+            </g>
+            <g>
+              <rect x="500" y="160" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="510" y="185">ContinuousSim</text>
+              <text x="510" y="206" fill="#94a3b8">持续仿真/注入/回收</text>
+            </g>
+            <g>
+              <rect x="700" y="160" rx="10" ry="10" width="180" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="710" y="185">TrajectoryRecorder</text>
+              <text x="710" y="206" fill="#94a3b8">时间桶索引/快照缓存</text>
+            </g>
+
+            <!-- QP -->
+            <g>
+              <rect x="500" y="250" rx="10" ry="10" width="380" height="70" fill="#0b1221" stroke="#334155"/>
+              <text x="510" y="275" fill="#f59e0b">QP Optimizer & Trajectory Predictor</text>
+              <text x="510" y="296" fill="#94a3b8">二轮模型 + CVXPY（可降级）</text>
+            </g>
+
+            <!-- arrows -->
+            <g stroke="#475569" fill="none" stroke-width="1.6">
+              <path d="M 320 285 C 360 285, 470 285, 500 285" marker-end="url(#arrow)"/>
+              <path d="M 680 115 C 660 115, 440 115, 420 115" marker-end="url(#arrow)"/>
+              <path d="M 590 230 C 590 230, 590 240, 590 250" marker-end="url(#arrow)"/>
+            </g>
+          </g>
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <polygon points="0 0, 6 3, 0 6" fill="#64748b"></polygon>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+      <p style="color:var(--muted)">左侧为<b>战术/协调层</b>（分层注意/优先级/协商/多轮收敛/分布式代理），右侧为<b>持续运行层</b>（Portal/Wave/持续仿真/轨迹记录），底部组件为<b>QP 优化与预测</b>。</p>
+    </section>
+
+    <section id="contrib" class="panel">
+      <h2>创新点（可作为论文贡献点）</h2>
+      <ul>
+        <li><b>分层注意力</b>：immediate（15m / 10Hz）– coordination（35m / 5Hz）– awareness（60m / 2Hz）差异化更新与权重融合。</li>
+        <li><b>动态优先级</b>：紧急度、时间先后、任务重要性、等待惩罚、流量效率五维加权，避免饥饿并提升吞吐。</li>
+        <li><b>双边协商 + 多轮收敛</b>：token 传递、提议/反提议、部分让步与优先级裁决的组合式策略。</li>
+        <li><b>QP 轨迹优化</b>：二轮模型+速度/曲率/加速度约束，支持 CVXPY 存在/缺失两种分支。</li>
+        <li><b>Portal/Wave 持续运行</b>：按载荷生成波次、入口出口角色化、时间桶快照缓存，高效记录与可视化。</li>
+      </ul>
+    </section>
+
+    <section id="method" class="panel">
+      <h2>方法细节（精简版）</h2>
+      <div class="grid g-2">
+        <div>
+          <h3>1) 动态优先级</h3>
+          <p>结合 <i>urgency</i>、<i>temporal</i>、<i>task</i>、<i>waiting</i>、<i>flow</i> 五项指标计算 0.1–1.0 的归一化优先级；用于协商与重规划触发。</p>
+          <h3>2) 双边协商 &amp; 多轮引擎</h3>
+          <p>双方基于优先级发起 <i>request_yield / offer_yield</i>；多轮迭代检测行动类型稳定性，未收敛时回退到优先级裁决。</p>
+          <h3>3) 分层注意力</h3>
+          <p>按距离/碰撞风险/轨迹交汇/运动相似/流量兼容等物理启发式计算权重，并乘以层级系数。</p>
+        </div>
+        <div>
+          <h3>4) QP 轨迹优化</h3>
+          <p>二轮模型约束下最小化平滑度与偏差；若 CVXPY 不可用，自动降级为插值+平滑器。</p>
+          <h3>5) 持续运行（Portal/Wave）</h3>
+          <p>Portal 角色化（北/南/西/东入口等），WaveController 基于系统载荷触发生成，ContinuousSim 维持总车数上限；轨迹记录器支持时间桶索引与快照缓存。</p>
+        </div>
+      </div>
+      <details style="margin-top:8px">
+        <summary>关键接口与入口（可供导师快速跳转）</summary>
+        <div class="grid g-2" style="margin-top:8px">
+          <div class="code">distri_demo.py<br>
+- DynamicPriorityManager<br>
+- BilateralNegotiationProtocol / MultiRoundNegotiationEngine<br>
+- HierarchicalAttentionManager / AttentionCoordinator<br>
+- DistributedVehicleAgent（含事件触发重规划）<br>
+- BicycleModelQPOptimizer / TrajectoryPredictor</div>
+          <div class="code">distri_lifelong.py<br>
+- EnhancedDistriLifelongCoordinationSystem<br>
+- EnhancedLifelongVehicleAgent（集成优先级感知重规划）<br>
+- run_continuous_enhanced_coordination()</div>
+          <div class="code">lifelong_core.py<br>
+- Portal / PortalFlowManager / WaveController<br>
+- ContinuousSimulationManager<br>
+- OptimizedTrajectoryRecorder（时间桶/缓存/导出）</div>
+        </div>
+      </details>
+    </section>
+
+    <section id="engineer" class="panel">
+      <h2>工程实现与运行方式</h2>
+      <div class="grid g-2">
+        <div>
+          <h3>依赖与环境</h3>
+          <ul>
+            <li>Python 3.9+；可选：<code>cvxpy</code>（启用 QP），未安装自动降级。</li>
+            <li>主要第三方：<code>numpy</code>、<code>matplotlib</code> 等。</li>
+          </ul>
+          <h3>典型运行</h3>
+          <div class="code"># 持续运行（示例）<br>python distri_lifelong.py<br><br># 单次/模块化测试<br>python distri_demo.py</div>
+        </div>
+        <div>
+          <h3>数据与可视化</h3>
+          <ul>
+            <li>轨迹记录：统一结构 + 时间桶索引，可导出 JSON。</li>
+            <li>快照查询：<code>get_optimized_snapshot_at_time(t)</code> O(1) 近似。</li>
+            <li>可视化：支持 GIF/帧导出（可放入下方 Demo 位）。</li>
+          </ul>
+          <h3>鲁棒性</h3>
+          <ul>
+            <li>事件触发增量重规划（邻居变化/冲突/目标阻塞）。</li>
+            <li>优先级感知，避免无谓重规划与饥饿。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" class="panel">
+      <h2>结果与可视化（替换下述占位内容）</h2>
+      <div class="grid g-2">
+        <div>
+          <h3>关键指标表</h3>
+          <table class="tbl">
+            <thead><tr><th>指标</th><th>数值</th><th>备注</th></tr></thead>
+            <tbody>
+              <tr><td>总体成功率</td><td>—</td><td>完成/总车辆</td></tr>
+              <tr><td>平均规划时间</td><td>—</td><td>每车平均（s）</td></tr>
+              <tr><td>平均协商轮次</td><td>—</td><td>收敛或裁决前轮次</td></tr>
+              <tr><td>QP 优化调用次数</td><td>—</td><td>含重规划</td></tr>
+              <tr><td>重规划事件</td><td>—</td><td>邻居变化/冲突/目标阻塞</td></tr>
+            </tbody>
+          </table>
+          <p class="muted">建议直接抓取日志/JSON 统计填入。</p>
+        </div>
+        <div>
+          <h3>Demo 区（替换为 GIF 或 MP4）</h3>
+          <div class="panel" style="background:#0b1020">
+            <p style="margin:0 0 8px">将 <code>demo.gif</code> 或 <code>demo.mp4</code> 放在同目录即可自动显示：</p>
+            <video src="demo.mp4" controls style="width:100%;border-radius:10px;border:1px solid var(--border)"></video>
+            <p style="text-align:center;margin:10px 0;color:#94a3b8">若无 MP4，将下行的注释去掉以显示 GIF：</p>
+            <pre class="code">// &lt;img src="demo.gif" alt="demo" style="width:100%;border-radius:10px;border:1px solid var(--border)"/&gt;</pre>
+          </div>
+        </div>
+      </div>
+
+      <details style="margin-top:12px">
+        <summary>示例：系统状态日志片段（可替换为真实数据）</summary>
+        <pre class="code">[30s] Wave#3 生成 6 辆车 · 优先级分布均值 0.62
+[60s] 收敛协议：proceed=[W3_v1,W3_v2], yield=[W3_v3,W3_v4] · 轮次=2
+[90s] 触发重规划：W3_v5（immediate_neighbor_change）成功
+[120s] 成功率 78%，平均规划时间 8.9s，平均协商轮次 1.8</pre>
+      </details>
+    </section>
+
+    <section id="next" class="panel">
+      <h2>后续工作（Roadmap）</h2>
+      <ul>
+        <li>（学术）形式化安全边界与可证明的优先级稳定性；持续 AIM / lifelong MAPF 的对比评测。</li>
+        <li>（工程）指标面板 + 一键导出图表；异常/死锁检测与自动化回退策略。</li>
+        <li>（扩展）多车型/异构动力学；可插拔 V2V/V2I 通信延迟模型。</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>© 2025 持续多车协调系统（汇报版）。本页面为单文件 HTML，可直接发送/打印。</p>
+    </footer>
+  </main>
+
+  <script>
+    // 可在此处添加轻量交互（目前留空）
+  </script>
+</body>
+</html>
